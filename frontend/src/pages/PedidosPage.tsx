@@ -139,7 +139,24 @@ function textoEstado(p: Pedido): { texto: string; clase: string } {
 
 function PedidoEnCamino({ pedido, onCambio, onError }: { pedido: Pedido; onCambio: () => void; onError: (m: string | null) => void }) {
   const [ocupado, setOcupado] = useState(false)
+  const [confirmarCancelar, setConfirmarCancelar] = useState(false)
   const estado = textoEstado(pedido)
+  // Del portal y aún sin enviar: si la distribuidora no responde, la tienda puede cancelarlo
+  const cancelable = pedido.viaPortal && (pedido.estado === 'APROBADO' || pedido.estado === 'CONFIRMADO')
+
+  async function cancelar() {
+    setOcupado(true)
+    onError(null)
+    try {
+      await api.rechazarPedido(pedido.id)
+      onCambio()
+    } catch (e) {
+      onError((e as Error).message)
+    } finally {
+      setOcupado(false)
+      setConfirmarCancelar(false)
+    }
+  }
   const pasoActual = PASOS.findIndex((p) => p.estado === pedido.estado)
   const cambiadas = pedido.lineas.filter((l) => l.cantidadSolicitada !== null)
 
@@ -214,6 +231,22 @@ function PedidoEnCamino({ pedido, onCambio, onError }: { pedido: Pedido; onCambi
         <dd>{pedido.lineas.filter((l) => l.cantidad > 0).map((l) => `${l.cantidad} × ${l.nombre}`).join(', ')}</dd>
         <dt>Total</dt><dd>{euros.format(pedido.total)}</dd>
       </dl>
+
+      {cancelable && !confirmarCancelar && (
+        <div className="acciones pedido-acciones">
+          <button className="boton-secundario" onClick={() => setConfirmarCancelar(true)} disabled={ocupado}>
+            Cancelar pedido
+          </button>
+        </div>
+      )}
+
+      {cancelable && confirmarCancelar && (
+        <div className="acciones pedido-acciones" role="group" aria-label="Confirmar cancelación">
+          <p className="nota">¿Cancelar el pedido #{pedido.id}? {pedido.distribuidoraNombre} ya no podrá confirmarlo ni enviarlo.</p>
+          <button onClick={cancelar} disabled={ocupado}>{ocupado ? 'Cancelando…' : 'Sí, cancelar'}</button>
+          <button className="boton-secundario" onClick={() => setConfirmarCancelar(false)} disabled={ocupado}>No, mantenerlo</button>
+        </div>
+      )}
 
       {pedido.viaPortal && pedido.estado === 'ENVIADO' && (
         <div className="acciones pedido-acciones">

@@ -1,5 +1,7 @@
 package com.vencejo.producto;
 
+import org.hibernate.annotations.DynamicUpdate;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -12,7 +14,13 @@ import jakarta.persistence.Id;
  * Ojo: stockActual NO se cambia desde la edición del producto. Solo cambia a través de
  * un movimiento (StockService), así el historial siempre explica el número que se ve.
  */
+/*
+ * @DynamicUpdate: al guardar, el UPDATE lleva solo las columnas que han cambiado. Sin esto, editar el
+ * nombre o los mínimos reescribía también stock_actual con el valor leído al abrir la ficha, y si entre
+ * medias se registraba una venta o una entrada, se perdía sin avisar.
+ */
 @Entity
+@DynamicUpdate
 public class Producto {
 
     @Id

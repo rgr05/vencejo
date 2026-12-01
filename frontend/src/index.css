@@ -502,3 +502,8 @@ section > h2 { margin: 8px 0 12px; }
   .barra-inferior a.barra-escanear.active svg { background: var(--atardecer-texto); color: #fff; }
   main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 }
+
+/* Pantalla de error (ErrorBoundary): en vez de quedarse en blanco */
+.error-pantalla { max-width: 32rem; margin: 15vh auto; padding: 0 16px; text-align: left; }
+.error-pantalla h1 { margin-bottom: .5rem; }
+.error-pantalla p { margin-bottom: 1.25rem; }

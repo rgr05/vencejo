@@ -28,7 +28,7 @@ class AjusteTemporadaTest {
     private final AgenteReposicion agente = new AgenteReposicion(mock(AvisoRepository.class), mock(PedidoRepository.class),
             mock(CatalogoRepository.class), mock(DistribuidoraRepository.class), mock(ProductoRepository.class),
             mock(AsistenteIA.class), mock(ClienteOllama.class), mock(TransactionTemplate.class), "reglas", 24,
-            prevision, true);
+            prevision, true, 90);
 
     @Test
     void seAdelantaAUnPicoDeTemporadaAunqueNoHayaBajadoDeTuMinimo() {
