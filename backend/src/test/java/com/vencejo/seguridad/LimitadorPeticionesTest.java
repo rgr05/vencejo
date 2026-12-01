@@ -34,4 +34,20 @@ class LimitadorPeticionesTest {
         }
         assertThat(limitador.permitir("10.0.0.99")).isFalse();
     }
+
+    @Test
+    void unaIpInsistiendoNoGastaElCupoGlobalDeLasDemas() {
+        int maxPorClave = 3;
+        LimitadorPeticiones limitador = new LimitadorPeticiones(maxPorClave, 10, ahora::get);
+
+        // Una sola IP hace muchísimas más peticiones que su límite (y que el global)
+        for (int i = 0; i < maxPorClave * 20; i++) {
+            limitador.permitir("6.6.6.6");
+        }
+        assertThat(limitador.permitir("6.6.6.6")).isFalse();
+
+        // Las rechazadas por su límite no cuentan para el total: el resto sigue entrando
+        assertThat(limitador.permitir("7.7.7.7")).isTrue();
+        assertThat(limitador.permitir("8.8.8.8")).isTrue();
+    }
 }

@@ -62,7 +62,7 @@ public class OnboardingService {
 
     public OnboardingService(JdbcClient jdbc, DataSource dataSource, ProductoService productoService,
                              PrevisionService prevision,
-                             @Value("${vencejo.onboarding.permitir-reinicio:true}") boolean permitirReinicio,
+                             @Value("${vencejo.onboarding.permitir-reinicio:false}") boolean permitirReinicio,
                              @Value("${vencejo.demo.max-productos:1000}") long maxProductos) {
         this.jdbc = jdbc;
         this.dataSource = dataSource;

@@ -37,12 +37,15 @@ public class LimitadorPeticiones {
         this.minutoActual = reloj.getAsLong() / 60_000;
     }
 
-    /** true si la petición puede pasar; false si esa clave (o el total) ha superado su límite este minuto. */
+    /**
+     * true si la petición puede pasar; false si esa clave (o el total) ha superado su límite este minuto.
+     *
+     * El orden importa: primero se mira el límite de la clave y solo las peticiones que lo pasan cuentan
+     * para el total. Si no, una sola IP insistiendo (y ya rechazada por su límite) gastaría el cupo global
+     * y dejaría sin servicio a todos los demás.
+     */
     public boolean permitir(String clave) {
         reiniciarSiCambiaElMinuto();
-        if (total.incrementAndGet() > maxGlobal) {
-            return false;
-        }
         AtomicInteger contador = contadores.get(clave);
         if (contador == null) {
             if (contadores.size() >= MAX_CLAVES) {
@@ -50,7 +53,13 @@ public class LimitadorPeticiones {
             }
             contador = contadores.computeIfAbsent(clave, k -> new AtomicInteger());
         }
-        return contador.incrementAndGet() <= maxPorClave;
+        if (contador.incrementAndGet() > maxPorClave) {
+            return false;
+        }
+        // Si el total se pasa, no devolvemos el hueco gastado en el contador de la clave: con el global
+        // lleno no entra nadie hasta el minuto siguiente, y entonces se borran todos los contadores, así
+        // que deshacerlo no cambiaría nada y solo añadiría otra operación con riesgo de carreras.
+        return total.incrementAndGet() <= maxGlobal;
     }
 
     private void reiniciarSiCambiaElMinuto() {

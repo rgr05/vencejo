@@ -16,6 +16,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.vencejo.portal.AccesoPortalDenegadoException;
+import com.vencejo.seguridad.ProteccionDemoFilter;
 
 /**
  * Convierte las excepciones en respuestas JSON con un mensaje legible,
@@ -73,9 +74,17 @@ public class ApiExceptionHandler {
         return ResponseEntity.badRequest().body(new ErrorApi(e.getMessage()));
     }
 
-    /** JSON mal formado o con un valor imposible (p. ej. un tipo de movimiento que no existe). */
+    /**
+     * JSON mal formado o con un valor imposible (p. ej. un tipo de movimiento que no existe).
+     * Spring también envuelve aquí los fallos de lectura del cuerpo, como el de un cuerpo demasiado grande.
+     */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorApi> jsonIlegible(HttpMessageNotReadableException e) {
+        if (ProteccionDemoFilter.causadoPorCuerpoGrande(e)) {
+            // Cuerpo sin Content-Length cortado al pasar de 64 KB (ver CuerpoLimitadoRequest)
+            return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                    .body(new ErrorApi(ProteccionDemoFilter.MENSAJE_DEMASIADO_GRANDE));
+        }
         return ResponseEntity.badRequest().body(new ErrorApi("Los datos enviados no tienen el formato esperado"));
     }
 

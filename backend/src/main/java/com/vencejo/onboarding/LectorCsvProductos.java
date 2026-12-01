@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import com.vencejo.producto.ProductoDtos;
 
@@ -27,6 +28,15 @@ import com.vencejo.producto.ProductoDtos;
 public final class LectorCsvProductos {
 
     public static final int MAX_FILAS = 1000;
+
+    /**
+     * Precio ya normalizado («1.234,56 €» → «1234.56»): hasta 8 cifras enteras y 15 decimales, sin exponente.
+     * Se comprueba antes de crear el BigDecimal porque «1E+60000000» es un BigDecimal válido que tarda
+     * decenas de segundos en redondearse, y «1e-1000000000» lanza ArithmeticException.
+     */
+    private static final Pattern FORMATO_PRECIO = Pattern.compile("-?(?=\\.?\\d)\\d{0,8}(\\.\\d{0,15})?");
+    /** Número sin exponente pero con demasiadas cifras enteras: se avisa de que es demasiado grande. */
+    private static final Pattern PRECIO_ENORME = Pattern.compile("\\d{9,}(\\.\\d*)?");
 
     /** Columnas que entendemos y los nombres con los que pueden venir en la cabecera. */
     enum Columna {
@@ -270,6 +280,14 @@ public final class LectorCsvProductos {
             limpio = limpio.replace(".", "");
         }
         limpio = limpio.replace(',', '.');
+        if (PRECIO_ENORME.matcher(limpio).matches()) {
+            errores.add("El precio «" + v + "» es demasiado grande");
+            return null;
+        }
+        if (!FORMATO_PRECIO.matcher(limpio).matches()) {
+            errores.add("El precio «" + v + "» no es un número");
+            return null;
+        }
         try {
             BigDecimal precio = new BigDecimal(limpio).setScale(2, java.math.RoundingMode.HALF_UP);
             if (precio.compareTo(new BigDecimal("99999999")) > 0) {
@@ -281,7 +299,7 @@ public final class LectorCsvProductos {
                 return null;
             }
             return precio;
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException | ArithmeticException e) {
             errores.add("El precio «" + v + "» no es un número");
             return null;
         }
