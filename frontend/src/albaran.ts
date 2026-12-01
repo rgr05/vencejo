@@ -18,7 +18,7 @@ export const MAX_BYTES_IMAGEN = 15 * 1024 * 1024
 /** Lado mayor tras reducir la foto: suficiente para leer y mucho más rápido que 12 megapíxeles. */
 const LADO_MAXIMO = 2000
 
-const RUTA_OCR = `${import.meta.env.BASE_URL}ocr/v7`
+const RUTA_OCR = `${import.meta.env?.BASE_URL ?? '/'}ocr/v7` // en las pruebas con Node no hay import.meta.env
 
 /**
  * Lee el texto de la foto. Tesseract se carga solo cuando hace falta (import dinámico),
