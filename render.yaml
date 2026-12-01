@@ -1,0 +1,24 @@
+# Blueprint de Render: describe el servicio para crearlo con un par de clics.
+# Render → New → Blueprint → elige el repositorio rgr05/vencejo.
+# Las variables con "sync: false" te las pide Render al crearlo (son secretas, no van en GitHub).
+services:
+  - type: web
+    name: vencejo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/panel
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      # En la nube no hay Ollama: el agente funciona con sus reglas (ver README)
+      - key: AGENTE_MODO
+        value: reglas
+      - key: TZ
+        value: Europe/Madrid
