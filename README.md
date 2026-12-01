@@ -8,7 +8,7 @@ ferretería ficticia («Ferretería El Tornillo») y tres distribuidoras simulad
 | 1. Definir la demo | Hecho |
 | 2. Gestión de stock con avisos de stock bajo | Hecho |
 | 3. Agente de reposición (Ollama) con aprobación del usuario | Hecho |
-| 4. Publicar la demo gratis | Pendiente |
+| 4. Publicar la demo gratis (Neon + Render) | Configurado, ver [DESPLIEGUE.md](DESPLIEGUE.md) |
 
 ## Cómo está hecho
 
@@ -17,7 +17,9 @@ vencejo/
 ├── backend/    API REST en Java 21 + Spring Boot 3 + PostgreSQL
 │   └── src/main/resources/db/migration/   esquema SQL y datos de ejemplo (Flyway)
 ├── frontend/   Pantallas en React + TypeScript (Vite)
-└── docker-compose.yml   PostgreSQL para desarrollar en local
+├── docker-compose.yml   PostgreSQL para desarrollar en local
+├── Dockerfile           imagen única (React + Spring Boot) para publicar
+└── render.yaml          configuración de Render (hosting gratis)
 ```
 
 - El **backend** expone la API en `http://localhost:8080/api/...`.
@@ -113,6 +115,21 @@ prueba `llama3.2:1b` (más pequeño). Se configura con variables de entorno:
 | `OLLAMA_URL` | `http://localhost:11434` | Dónde escucha Ollama |
 | `OLLAMA_MODELO` | `qwen2.5:3b` | Modelo a usar |
 | `SEGUNDOS_ENTREGA` | `20` | Cuánto tarda la distribuidora simulada en «entregar» |
+
+## Publicarla en internet
+
+La guía paso a paso está en [DESPLIEGUE.md](DESPLIEGUE.md): base de datos gratis en **Neon** y servidor gratis
+en **Render**. En la versión publicada, Spring Boot sirve también las pantallas de React (el `Dockerfile`
+las compila y las mete en `/static`), y el agente funciona en modo «solo reglas».
+
+Para probar la imagen en tu ordenador (con `docker compose up -d` arrancado):
+
+```bash
+docker build -t vencejo .
+docker run -p 8080:8080 -e DB_URL=jdbc:postgresql://host.docker.internal:5432/vencejo vencejo
+```
+
+Y abre `http://localhost:8080`.
 
 ## Pruebas
 

@@ -14,3 +14,6 @@ frontend/dist/
 
 # Variables de entorno locales (nunca subir contraseñas)
 .env
+
+# Copia del build de React que hace el Dockerfile (no se sube)
+backend/src/main/resources/static/
