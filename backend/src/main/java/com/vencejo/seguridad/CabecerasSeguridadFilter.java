@@ -24,7 +24,8 @@ import jakarta.servlet.http.HttpServletResponse;
  * - X-Content-Type-Options: el navegador no "adivina" el tipo de un archivo.
  * - Referrer-Policy: no se envía la URL completa a otras webs al seguir un enlace.
  * - Strict-Transport-Security: una vez visitada por HTTPS, el navegador ya no usa HTTP (Render da HTTPS).
- * - Permissions-Policy: la app no usa cámara, micrófono ni ubicación; así nadie puede pedirlos en su nombre.
+ * - Permissions-Policy: solo nuestra propia página puede pedir la cámara (para escanear códigos de barras);
+ *   ninguna web ajena incrustada puede pedirla. Micrófono, ubicación y pagos quedan bloqueados.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -50,7 +51,7 @@ public class CabecerasSeguridadFilter extends OncePerRequestFilter {
         response.setHeader("X-Content-Type-Options", "nosniff");
         response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
         response.setHeader("Strict-Transport-Security", "max-age=31536000");
-        response.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+        response.setHeader("Permissions-Policy", "camera=(self), microphone=(), geolocation=(), payment=()");
         chain.doFilter(request, response);
     }
 }

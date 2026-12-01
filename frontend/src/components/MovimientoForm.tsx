@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { api, type Producto, type TipoMovimiento } from '../api'
+import EscanerModal from '../escaner/EscanerModal'
 
 interface Props {
   productos: Producto[]
@@ -20,8 +21,21 @@ export default function MovimientoForm({ productos, productoFijo, onRegistrado }
   const [motivo, setMotivo] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const [escaneando, setEscaneando] = useState(false)
+  const idProducto = useId()
 
   const seleccionado = productoFijo ?? productos.find((p) => p.id === productoId)
+
+  async function alEscanear(codigo: string) {
+    setError(null)
+    try {
+      const p = await api.productoPorCodigo(codigo)
+      if (p) setProductoId(p.id)
+      else setError(`Ningún producto tiene el código ${codigo}. Puedes asignárselo desde la pantalla Escanear o editando el producto.`)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
 
   async function registrar(e: FormEvent) {
     e.preventDefault()
@@ -43,15 +57,18 @@ export default function MovimientoForm({ productos, productoFijo, onRegistrado }
   return (
     <form className="formulario" onSubmit={registrar}>
       {!productoFijo && (
-        <label>
-          Producto
-          <select value={productoId} onChange={(e) => setProductoId(e.target.value ? Number(e.target.value) : '')} required>
-            <option value="">Elige un producto…</option>
-            {productos.map((p) => (
-              <option key={p.id} value={p.id}>{p.nombre} ({p.stockActual} {p.unidad})</option>
-            ))}
-          </select>
-        </label>
+        <div className="formulario-campo">
+          <label htmlFor={idProducto}>Producto</label>
+          <div className="campo-con-boton">
+            <select id={idProducto} value={productoId} onChange={(e) => setProductoId(e.target.value ? Number(e.target.value) : '')} required>
+              <option value="">Elige un producto…</option>
+              {productos.map((p) => (
+                <option key={p.id} value={p.id}>{p.nombre} ({p.stockActual} {p.unidad})</option>
+              ))}
+            </select>
+            <button type="button" className="boton-secundario" onClick={() => setEscaneando(true)}>Escanear</button>
+          </div>
+        </div>
       )}
       <div className="fila-3">
         <label>
@@ -81,6 +98,10 @@ export default function MovimientoForm({ productos, productoFijo, onRegistrado }
       <div className="acciones">
         <button type="submit" disabled={guardando || !productoId}>{guardando ? 'Registrando…' : 'Registrar movimiento'}</button>
       </div>
+      {escaneando && (
+        <EscanerModal titulo="Escanear el producto" onCerrar={() => setEscaneando(false)}
+          onCodigo={(c) => void alEscanear(c)} />
+      )}
     </form>
   )
 }
