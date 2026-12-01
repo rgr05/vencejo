@@ -24,14 +24,55 @@ class ProteccionDemoFilterTest {
 
     @Test
     void sinClaveConfiguradaLaDemoEstaAbierta() throws Exception {
-        var filtro = new ProteccionDemoFilter("", "", 60, 6, 120);
+        // Solo si se ha abierto a propósito (DEMO_ABIERTA=true)
+        var filtro = new ProteccionDemoFilter("", "", 60, 6, 120, true);
 
         assertThat(pasar(filtro, new MockHttpServletRequest("GET", "/api/panel")).getStatus()).isEqualTo(200);
+        assertThat(pasar(filtro, new MockHttpServletRequest("POST", "/api/onboarding/empezar")).getStatus())
+                .isEqualTo(200);
+    }
+
+    @Test
+    void sinClaveNiDemoAbiertaNoDejaCambiarDatos() throws Exception {
+        var filtro = new ProteccionDemoFilter("", "", 60, 6, 120, false);
+
+        MockHttpServletResponse empezar = pasar(filtro, new MockHttpServletRequest("POST", "/api/onboarding/empezar"));
+        assertThat(empezar.getStatus()).isEqualTo(503);
+        assertThat(empezar.getContentAsString()).contains("DEMO_USUARIO", "DEMO_CLAVE");
+        for (String metodo : new String[] {"PUT", "DELETE", "PATCH"}) {
+            assertThat(pasar(filtro, new MockHttpServletRequest(metodo, "/api/productos/1")).getStatus())
+                    .as(metodo).isEqualTo(503);
+        }
+        // Disfrazar la ruta como si fuera del portal tampoco sirve
+        assertThat(pasar(filtro, new MockHttpServletRequest("POST", "/api/portal/../onboarding/empezar")).getStatus())
+                .isEqualTo(503);
+    }
+
+    @Test
+    void sinClaveNiDemoAbiertaSeSiguePudiendoLeer() throws Exception {
+        var filtro = new ProteccionDemoFilter("", "", 60, 6, 120, false);
+
+        for (String metodo : new String[] {"GET", "HEAD", "OPTIONS"}) {
+            assertThat(pasar(filtro, new MockHttpServletRequest(metodo, "/api/panel")).getStatus())
+                    .as(metodo).isEqualTo(200);
+        }
+        assertThat(pasar(filtro, new MockHttpServletRequest("GET", "/api/salud")).getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void sinClaveNiDemoAbiertaElPortalDeDistribuidorasSigueFuncionando() throws Exception {
+        var filtro = new ProteccionDemoFilter("", "", 60, 6, 120, false);
+        var cadena = new MockFilterChain();
+
+        filtro.doFilter(new MockHttpServletRequest("POST", "/api/portal/pedidos/7/confirmar"),
+                new MockHttpServletResponse(), cadena);
+
+        assertThat(cadena.getRequest()).as("la petición llega al siguiente filtro").isNotNull();
     }
 
     @Test
     void conClavePideUsuarioYContrasenaSalvoEnLaComprobacionDeSalud() throws Exception {
-        var filtro = new ProteccionDemoFilter("raul", "secreta", 60, 6, 120);
+        var filtro = new ProteccionDemoFilter("raul", "secreta", 60, 6, 120, false);
 
         MockHttpServletResponse sinCredencial = pasar(filtro, new MockHttpServletRequest("GET", "/"));
         assertThat(sinCredencial.getStatus()).isEqualTo(401);
@@ -46,11 +87,16 @@ class ProteccionDemoFilterTest {
         assertThat(pasar(filtro, buena).getStatus()).isEqualTo(200);
 
         assertThat(pasar(filtro, new MockHttpServletRequest("GET", "/api/salud")).getStatus()).isEqualTo(200);
+
+        // Con contraseña, quien la sabe puede cambiar datos aunque DEMO_ABIERTA no esté activada
+        var cambio = new MockHttpServletRequest("POST", "/api/onboarding/empezar");
+        cambio.addHeader("Authorization", basic("raul", "secreta"));
+        assertThat(pasar(filtro, cambio).getStatus()).isEqualTo(200);
     }
 
     @Test
     void limitaLasAccionesCarasPorIp() throws Exception {
-        var filtro = new ProteccionDemoFilter("", "", 60, 2, 120);
+        var filtro = new ProteccionDemoFilter("", "", 60, 2, 120, true);
 
         for (int i = 0; i < 2; i++) {
             assertThat(pasar(filtro, new MockHttpServletRequest("POST", "/api/agente/ejecutar")).getStatus()).isEqualTo(200);
@@ -64,7 +110,7 @@ class ProteccionDemoFilterTest {
 
     @Test
     void rechazaCuerposDemasiadoGrandes() throws Exception {
-        var filtro = new ProteccionDemoFilter("", "", 60, 6, 120);
+        var filtro = new ProteccionDemoFilter("", "", 60, 6, 120, true);
         var enorme = new MockHttpServletRequest("POST", "/api/productos");
         enorme.setContent(new byte[(int) ProteccionDemoFilter.MAX_CUERPO_BYTES + 1]);
 
@@ -83,7 +129,7 @@ class ProteccionDemoFilterTest {
 
     @Test
     void elPortalNoPideLaContrasenaDeLaDemoPeroElRestoSi() throws Exception {
-        var filtro = new ProteccionDemoFilter("raul", "secreta", 60, 6, 120);
+        var filtro = new ProteccionDemoFilter("raul", "secreta", 60, 6, 120, false);
 
         for (String libre : new String[] {"/portal", "/api/portal", "/api/portal/pedidos/7/confirmar",
                                           "/assets/index-AbC123.js", "/favicon.svg"}) {
@@ -99,7 +145,7 @@ class ProteccionDemoFilterTest {
 
     @Test
     void laApiDelPortalTieneSuPropioLimiteTambienAlLeerYNoSeGuardaEnCache() throws Exception {
-        var filtro = new ProteccionDemoFilter("", "", 60, 6, 3);
+        var filtro = new ProteccionDemoFilter("", "", 60, 6, 3, true);
 
         for (int i = 0; i < 3; i++) {
             MockHttpServletResponse ok = pasar(filtro, new MockHttpServletRequest("GET", "/api/portal"));

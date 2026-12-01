@@ -25,7 +25,10 @@ import jakarta.servlet.http.HttpServletResponse;
  *
  * 1. CONTRASEÑA OPCIONAL. Si defines las variables de entorno DEMO_USUARIO y DEMO_CLAVE, el navegador
  *    pide usuario y contraseña al abrir la web (autenticación "Basic" de HTTP, sin pantallas nuevas).
- *    Si no las defines, la demo sigue abierta como hasta ahora.
+ *    Si no las defines, se puede LEER (la app carga) pero NO CAMBIAR nada: cualquier petición que cambie
+ *    datos responde 503. Así una instalación con datos reales que olvidó la contraseña no queda expuesta
+ *    (por ejemplo, a que un desconocido vacíe todas las tablas con /api/onboarding/empezar).
+ *    Para la demo pública, abierta a propósito, hay que decirlo explícitamente con DEMO_ABIERTA=true.
  *    Ojo: Basic solo es seguro sobre HTTPS (Render lo da), porque la contraseña viaja en cada petición.
  *
  * 2. LÍMITE DE PETICIONES. Las peticiones que CAMBIAN datos (POST, PUT...) se cuentan por IP y por minuto.
@@ -59,6 +62,8 @@ public class ProteccionDemoFilter extends OncePerRequestFilter {
             "/api/onboarding/empezar");
 
     private final byte[] credencialEsperada; // null = sin contraseña
+    /** Sin contraseña: true = demo pública abierta a propósito; false = solo lectura. */
+    private final boolean demoAbierta;
     private final LimitadorPeticiones escrituras;
     private final LimitadorPeticiones caras;
     private final LimitadorPeticiones portal;
@@ -67,15 +72,21 @@ public class ProteccionDemoFilter extends OncePerRequestFilter {
                                 @Value("${vencejo.demo.clave:}") String clave,
                                 @Value("${vencejo.demo.escrituras-por-minuto:60}") int escriturasPorMinuto,
                                 @Value("${vencejo.demo.acciones-caras-por-minuto:6}") int carasPorMinuto,
-                                @Value("${vencejo.demo.portal-por-minuto:120}") int portalPorMinuto) {
+                                @Value("${vencejo.demo.portal-por-minuto:120}") int portalPorMinuto,
+                                @Value("${vencejo.demo.abierta:false}") boolean demoAbierta) {
         boolean conClave = !usuario.isBlank() && !clave.isBlank();
         this.credencialEsperada = conClave ? (usuario + ":" + clave).getBytes(StandardCharsets.UTF_8) : null;
+        this.demoAbierta = demoAbierta;
         this.escrituras = new LimitadorPeticiones(escriturasPorMinuto, escriturasPorMinuto * 10);
         this.caras = new LimitadorPeticiones(carasPorMinuto, carasPorMinuto * 10);
         this.portal = new LimitadorPeticiones(portalPorMinuto, portalPorMinuto * 10);
         log.info("Protección de la demo: contraseña {}, {} cambios/min por IP, {} acciones caras/min por IP",
                 conClave ? "ACTIVADA" : "desactivada (define DEMO_USUARIO y DEMO_CLAVE para activarla)",
                 escriturasPorMinuto, carasPorMinuto);
+        if (!conClave && !demoAbierta) {
+            log.warn("Sin DEMO_USUARIO/DEMO_CLAVE y sin DEMO_ABIERTA=true: la API es de SOLO LECTURA "
+                    + "(las peticiones que cambian datos responden 503)");
+        }
     }
 
     @Override
@@ -99,6 +110,18 @@ public class ProteccionDemoFilter extends OncePerRequestFilter {
                 && !credencialCorrecta(request.getHeader("Authorization"))) {
             response.setHeader("WWW-Authenticate", "Basic realm=\"Vencejo\", charset=\"UTF-8\"");
             responder(response, HttpServletResponse.SC_UNAUTHORIZED, "Hace falta usuario y contraseña para usar la demo.");
+            return;
+        }
+        // Sin contraseña y sin haber abierto la demo a propósito: solo lectura (salvo el portal, ver punto 3).
+        // Se usa la expresión estricta de rutas libres para que /api/portal/../onboarding/empezar no se cuele.
+        if (credencialEsperada == null && !demoAbierta && !esLectura(request.getMethod())
+                && !RUTAS_SIN_CONTRASENA.matcher(ruta).matches()) {
+            log.warn("Cambio rechazado (sin contraseña configurada): {} {} desde {}", request.getMethod(), ruta,
+                    ipDelCliente(request));
+            responder(response, HttpServletResponse.SC_SERVICE_UNAVAILABLE,
+                    "Esta instalación no tiene contraseña, así que de momento solo se pueden consultar datos. "
+                    + "Para poder hacer cambios, configura DEMO_USUARIO y DEMO_CLAVE (o DEMO_ABIERTA=true si es "
+                    + "una demo pública).");
             return;
         }
         if (request.getContentLengthLong() > MAX_CUERPO_BYTES) {

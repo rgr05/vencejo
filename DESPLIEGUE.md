@@ -103,7 +103,8 @@ en Render → **Environment** estas dos variables. El navegador pedirá usuario 
 | `DEMO_USUARIO` | `demo` |
 | `DEMO_CLAVE` | una contraseña larga que no uses en otro sitio |
 
-Para volver a abrirla, borra las dos variables. Los límites también se pueden cambiar con
+Si no pones contraseña, la web se puede ver pero **no se pueden hacer cambios** (responden con un aviso). Para la
+demo pública, abierta a propósito, añade `DEMO_ABIERTA=true`. Los límites también se pueden cambiar con
 `LIMITE_ESCRITURAS`, `LIMITE_ACCIONES_CARAS` y `MAX_PRODUCTOS`.
 
 Render comprueba que la app está viva llamando a `/api/salud`, que responde sin tocar la base de datos.
@@ -112,7 +113,8 @@ Render comprueba que la app está viva llamando a `/api/salud`, que responde sin
 
 Cuando la demo se haya llenado de ventas y pedidos de las pruebas, lo más fácil es abrir **`/bienvenida`** en la
 web y pulsar **«Ver la tienda de ejemplo»**: vacía las tablas y vuelve a cargar el ejemplo en un segundo.
-(Si pusiste `PERMITIR_REINICIO=false`, ese botón no aparece.)
+Ese botón solo aparece si añades en Render la variable `PERMITIR_REINICIO=true` (por defecto está desactivado,
+porque vacía todas las tablas).
 
 Si prefieres hacerlo desde la base de datos:
 
