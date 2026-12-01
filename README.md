@@ -64,7 +64,9 @@ aprobar tu primer pedido. Detalles en [docs/onboarding.md](docs/onboarding.md).
 | GET | `/api/avisos` | Productos en stock bajo (vista `v_stock_bajo`) |
 | GET | `/api/productos?q=&estado=` | Inventario, con búsqueda y filtro `OK`, `BAJO`, `AGOTADO` |
 | POST | `/api/productos` | Alta de producto (el stock inicial se registra como entrada) |
-| PUT | `/api/productos/{id}` | Editar datos y umbrales (no el stock) |
+| PUT | `/api/productos/{id}` | Editar datos y umbrales (no el stock ni el código de barras) |
+| GET | `/api/productos/codigo/{codigo}` | Producto con ese código de barras (404 si no es de ninguno). Lo usa el escáner |
+| PUT | `/api/productos/{id}/codigo-barras` | Asignar o quitar (`null`) el código de barras |
 | GET | `/api/movimientos?productoId=` | Historial de movimientos |
 | POST | `/api/movimientos` | Registrar entrada, salida o ajuste |
 | GET | `/api/distribuidoras` | Distribuidoras simuladas |
@@ -78,6 +80,23 @@ aprobar tu primer pedido. Detalles en [docs/onboarding.md](docs/onboarding.md).
 | GET/PUT | `/api/tienda` | Datos de la tienda y progreso del onboarding |
 | POST | `/api/onboarding/...` | Asistente de bienvenida: empezar, importar CSV, umbrales, catálogo, completar ([detalles](docs/onboarding.md)) |
 | POST | `/api/distribuidoras` | Alta de distribuidora |
+| GET | `/api/prevision` | Previsión de cada producto y sugerencia de mínimo/objetivo según la temporada |
+| POST | `/api/prevision/aplicar` | Aceptar sugerencias: `{"productoIds":[1,2]}` (los números se recalculan en el servidor) |
+
+## Lector de códigos de barras
+
+La pantalla **Escanear** (y el botón flotante en el móvil) usa la cámara para vender, recibir mercancía o
+consultar el stock con un par de toques. Escanear el mismo producto otra vez suma una unidad.
+
+- **Sin coste ni servicios externos:** usa el lector nativo del navegador (`BarcodeDetector`, Chrome en Android)
+  y, si no existe (iPhone), la librería libre ZXing, que solo se descarga al abrir el escáner. La imagen nunca sale del móvil.
+- **Lee** EAN-13, EAN-8, UPC-A/E, Code 128, Code 39 e ITF. Un UPC-A se guarda como EAN-13 (con un 0 delante).
+- **Siempre hay alternativa:** escribir el código a mano, o un lector USB/Bluetooth (escriben el código y pulsan Enter).
+- **La cámara exige `https`** (o `localhost`). En Render ya lo es. La cabecera `Permissions-Policy` permite la cámara
+  solo a la propia web, y se apaga al salir de la pantalla o al cambiar de app.
+- **Para probarlo sin productos reales:** abre un producto en el ordenador (Inventario → Editar) y escanea con el móvil
+  la etiqueta que aparece. Los productos de ejemplo usan códigos `200…`, el rango GS1 para etiquetas internas.
+- Si un código no está en el inventario, se puede asignar a un producto existente o crear uno nuevo ya con ese código.
 
 ## Reglas que conviene conocer
 
@@ -125,6 +144,28 @@ prueba `llama3.2:1b` (más pequeño). Se configura con variables de entorno:
 | `OLLAMA_MODELO` | `qwen2.5:3b` | Modelo a usar |
 | `SEGUNDOS_ENTREGA` | `20` | Cuánto tarda la distribuidora simulada en «entregar» |
 | `PERMITIR_REINICIO` | `true` | Si el asistente de bienvenida puede vaciar los datos para empezar de cero |
+
+## Predicción de demanda por temporada
+
+Pantalla **Temporada**: Vencejo mira lo que se vendió otros años y sugiere, para cada producto, cuándo avisar
+(mínimo) y hasta dónde reponer (objetivo). Se acepta con un toque y se puede deshacer.
+
+Cómo calcula (`CalculadoraPrevision`, sin IA, todo explicable):
+
+1. **Temporada**: cuánto se vende cada mes del año frente a un mes normal (hace falta 1 año de historial;
+   se usan hasta 2). Ej.: radiadores en diciembre ≈ 2,3 veces lo normal.
+2. **Ritmo**: ventas de los últimos 3 meses completos, quitando el efecto de la temporada.
+3. **Previsión** = ritmo × temporada del mes. Mira este mes y el siguiente y usa el más exigente (se adelanta al pico).
+4. **Mínimo** = venta prevista durante los días de entrega + 7 días de margen. **Objetivo** = mínimo + 14 días de venta.
+   Solo se sugiere un cambio si el mínimo varía al menos un 25 % (y 1 unidad).
+
+El **agente** usa la previsión por su cuenta solo en los picos de temporada (≥ 25 % más de lo normal) y solo para
+subir: se adelanta a pedir radiadores antes del frío, pero nunca pide menos de lo que configuraste.
+Desactívalo con `PREVISION_EN_AGENTE=false`.
+
+La migración `V20261201_2` añade 4 productos de temporada (radiador, burlete, ventilador, manguera) y 2 años de
+ventas de ejemplo (una fila por producto y semana, con su reposición mensual para que el stock cuadre). Solo se
+generan en una base de datos sin historial anterior.
 
 ## Publicarla en internet
 

@@ -7,6 +7,7 @@ export type TipoMovimiento = 'ENTRADA' | 'SALIDA' | 'AJUSTE'
 export interface Producto {
   id: number
   sku: string
+  codigoBarras: string | null
   nombre: string
   categoria: string | null
   unidad: string
@@ -46,6 +47,7 @@ export interface Panel {
   enStockBajo: number
   agotados: number
   pedidosPendientes: number
+  sugerenciasTemporada: number
   avisos: Aviso[]
   ultimosMovimientos: Movimiento[]
 }
@@ -123,6 +125,31 @@ export interface EstadoAgente {
   ultimaEjecucion: ResultadoAgente | null
 }
 
+export type CambioPrevision = 'SUBIR' | 'BAJAR' | 'IGUAL' | 'SIN_DATOS'
+
+export interface Prevision {
+  id: number
+  sku: string
+  nombre: string
+  categoria: string | null
+  unidad: string
+  stockActual: number
+  stockMinimo: number
+  stockObjetivo: number
+  distribuidoraPreferidaId: number | null
+  diasEntrega: number
+  cambio: CambioPrevision
+  minimoSugerido: number
+  objetivoSugerido: number
+  mesClave: string | null
+  ventaPrevistaMes: number
+  conTemporada: boolean
+  /** 100 = un mes normal; 230 = se vende 2,3 veces más */
+  indiceMesClave: number
+  ultimoAnio: { mes: string; etiqueta: string; unidades: number }[]
+  explicacion: string
+}
+
 export interface ProductoForm {
   sku: string
   nombre: string
@@ -132,6 +159,16 @@ export interface ProductoForm {
   stockMinimo: number
   stockObjetivo: number
   distribuidoraPreferidaId: number | null
+  codigoBarras: string
+}
+
+/** Error del servidor con su código HTTP (404 = no existe, 409 = conflicto...). */
+export class ErrorApi extends Error {
+  estado: number
+  constructor(mensaje: string, estado: number) {
+    super(mensaje)
+    this.estado = estado
+  }
 }
 
 // --- Onboarding (asistente de bienvenida) ---
@@ -198,7 +235,7 @@ async function pedir<T>(url: string, opciones?: RequestInit): Promise<T> {
   if (!respuesta.ok) {
     // El backend devuelve { mensaje: "..." } cuando algo va mal (ApiExceptionHandler)
     const cuerpo = await respuesta.json().catch(() => null)
-    throw new Error(cuerpo?.mensaje ?? `Error ${respuesta.status}`)
+    throw new ErrorApi(cuerpo?.mensaje ?? `Error ${respuesta.status}`, respuesta.status)
   }
   return respuesta.json() as Promise<T>
 }
@@ -215,6 +252,19 @@ export const api = {
 
   crearProducto: (datos: ProductoForm) =>
     pedir<Producto>('/api/productos', { method: 'POST', body: JSON.stringify(datos) }),
+
+  /** Producto que lleva ese código de barras, o null si no es de ningún producto. */
+  productoPorCodigo: async (codigo: string): Promise<Producto | null> => {
+    try {
+      return await pedir<Producto>(`/api/productos/codigo/${encodeURIComponent(codigo)}`)
+    } catch (e) {
+      if ((e as ErrorApi).estado === 404) return null
+      throw e
+    }
+  },
+
+  asignarCodigoBarras: (id: number, codigoBarras: string | null) =>
+    pedir<Producto>(`/api/productos/${id}/codigo-barras`, { method: 'PUT', body: JSON.stringify({ codigoBarras }) }),
 
   editarProducto: (id: number, datos: ProductoForm) =>
     pedir<Producto>(`/api/productos/${id}`, { method: 'PUT', body: JSON.stringify(datos) }),
@@ -238,6 +288,14 @@ export const api = {
   aprobarPedido: (id: number) => pedir<Pedido>(`/api/pedidos/${id}/aprobar`, { method: 'POST' }),
 
   rechazarPedido: (id: number) => pedir<Pedido>(`/api/pedidos/${id}/rechazar`, { method: 'POST' }),
+
+  prevision: () => pedir<Prevision[]>('/api/prevision'),
+
+  aplicarPrevision: (productoIds: number[]) =>
+    pedir<{ aplicadas: number; previsiones: Prevision[] }>('/api/prevision/aplicar', {
+      method: 'POST',
+      body: JSON.stringify({ productoIds }),
+    }),
 
   estadoAgente: () => pedir<EstadoAgente>('/api/agente/estado'),
 
@@ -280,4 +338,10 @@ export const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currenc
 
 export function formatearFecha(iso: string): string {
   return new Date(iso).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })
+}
+
+/** «1 caja», «3 cajas», «2 pares», «5 ud» (igual que Unidades.java en el backend). */
+export function unidades(cantidad: number, unidad: string): string {
+  if (cantidad === 1 || !unidad || unidad === 'ud' || unidad.length <= 2) return `${cantidad} ${unidad}`
+  return `${cantidad} ${unidad}${'lrndj'.includes(unidad.slice(-1)) ? 'es' : 's'}`
 }

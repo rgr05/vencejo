@@ -82,7 +82,7 @@ si es más). Es un punto de partida: en cuanto haya unas semanas de ventas se po
 
 ## Base de datos
 
-`V5__tienda_onboarding.sql` crea la tabla `tienda` (una sola fila, `id = 1`) con los datos de la tienda,
+`V202612011100__tienda_onboarding.sql` crea la tabla `tienda` (una sola fila, `id = 1`) con los datos de la tienda,
 `es_demo` y `onboarding_completado`. Las bases de datos que ya existían se marcan como «ferretería de ejemplo ya
 configurada», así que **para quien ya usaba la demo no cambia nada**.
 

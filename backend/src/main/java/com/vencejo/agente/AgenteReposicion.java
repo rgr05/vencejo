@@ -2,6 +2,7 @@ package com.vencejo.agente;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,12 +25,17 @@ import com.vencejo.pedido.EstadoPedido;
 import com.vencejo.pedido.OrigenPedido;
 import com.vencejo.pedido.Pedido;
 import com.vencejo.pedido.PedidoRepository;
+import com.vencejo.prevision.CalculadoraPrevision.Cambio;
+import com.vencejo.prevision.PrevisionService;
+import com.vencejo.prevision.PrevisionService.PrevisionProducto;
 import com.vencejo.producto.ProductoRepository;
 
 /**
  * El agente de reposición. Sigue los pasos del documento de la demo:
  *
  *   1. Detecta: lee v_stock_bajo y salta lo que ya está pedido (o lo que rechazaste hace poco).
+ *      Con la previsión de temporada activada, también se adelanta a los picos: si para este mes o el siguiente
+ *      se espera vender más, usa el mínimo y el objetivo previstos (nunca menos de lo que configuraste tú).
  *   2. Calcula cantidades con reglas (PlanificadorReposicion), sin IA.
  *   3. Elige distribuidora: reglas, y el LLM solo cuando hay dudas.
  *   4. Prepara el borrador, agrupado por distribuidora, con una explicación (LLM o reglas).
@@ -51,6 +57,8 @@ public class AgenteReposicion {
     private final TransactionTemplate transaccion;
     private final boolean iaActivada;
     private final int horasRespetarRechazo;
+    private final PrevisionService prevision;
+    private final boolean usarPrevision;
 
     private volatile ResultadoAgente ultimaEjecucion;
 
@@ -58,7 +66,9 @@ public class AgenteReposicion {
                             DistribuidoraRepository distribuidoras, ProductoRepository productos,
                             AsistenteIA ia, ClienteOllama ollama, TransactionTemplate transaccion,
                             @Value("${vencejo.agente.modo:ollama}") String modo,
-                            @Value("${vencejo.agente.horas-respetar-rechazo:24}") int horasRespetarRechazo) {
+                            @Value("${vencejo.agente.horas-respetar-rechazo:24}") int horasRespetarRechazo,
+                            PrevisionService prevision,
+                            @Value("${vencejo.prevision.usar-en-agente:true}") boolean usarPrevision) {
         this.avisos = avisos;
         this.pedidos = pedidos;
         this.catalogo = catalogo;
@@ -69,6 +79,8 @@ public class AgenteReposicion {
         this.transaccion = transaccion;
         this.iaActivada = "ollama".equalsIgnoreCase(modo.strip());
         this.horasRespetarRechazo = horasRespetarRechazo;
+        this.prevision = prevision;
+        this.usarPrevision = usarPrevision;
     }
 
     public boolean iaActivada() {
@@ -85,7 +97,10 @@ public class AgenteReposicion {
      */
     public synchronized ResultadoAgente ejecutar(String disparador) {
         // 1. Detectar
-        List<AvisoStock> enStockBajo = avisos.stockBajo();
+        Map<Long, String> notasTemporada = new HashMap<>();
+        List<AvisoStock> enStockBajo = usarPrevision
+                ? ajustarPorTemporada(avisos.stockBajo(), notasTemporada)
+                : avisos.stockBajo();
         Set<Long> excluidos = new HashSet<>(pedidos.productosEnPedidosAbiertos());
         excluidos.addAll(pedidos.productosRechazadosDesde(LocalDateTime.now().minusHours(horasRespetarRechazo)));
         List<AvisoStock> pendientes = enStockBajo.stream().filter(a -> !excluidos.contains(a.id())).toList();
@@ -120,7 +135,7 @@ public class AgenteReposicion {
                 eleccion = ia.elegirDistribuidora(aviso, candidatos).orElse(eleccion);
             }
             porDistribuidora.computeIfAbsent(eleccion.oferta().distribuidoraId(), k -> new ArrayList<>())
-                    .add(LineaPropuesta.de(aviso, eleccion));
+                    .add(LineaPropuesta.de(aviso, eleccion, notasTemporada.get(aviso.id())));
         }
 
         // 4. Preparar los borradores (uno por distribuidora)
@@ -150,6 +165,52 @@ public class AgenteReposicion {
         log.info("Agente ({}): {}", disparador, resultado.resumen());
         ultimaEjecucion = resultado;
         return resultado;
+    }
+
+    /**
+     * Mezcla los avisos normales con la previsión de temporada:
+     * - Productos ya en stock bajo: si la temporada pide más, repone hasta el objetivo previsto.
+     * - Productos que aún no han bajado de TU mínimo pero sí del previsto (p. ej. radiadores antes del frío):
+     *   se añaden como aviso con el mínimo y el objetivo previstos.
+     * Solo actúa ante un PICO de temporada (se espera vender un 25 % más de lo normal) y solo sube números:
+     * los demás ajustes, y bajar mínimos, los decide el usuario en la pantalla de Temporada.
+     * Si la previsión falla por lo que sea, el agente sigue funcionando con los avisos normales.
+     */
+    List<AvisoStock> ajustarPorTemporada(List<AvisoStock> avisosNormales, Map<Long, String> notas) {
+        Map<Long, PrevisionProducto> previsiones;
+        try {
+            previsiones = prevision.porProducto();
+        } catch (RuntimeException e) {
+            log.warn("No se ha podido calcular la previsión de temporada; el agente usa solo tus mínimos", e);
+            return avisosNormales;
+        }
+        List<AvisoStock> resultado = new ArrayList<>(avisosNormales.size());
+        Set<Long> yaIncluidos = new HashSet<>();
+        for (AvisoStock a : avisosNormales) {
+            yaIncluidos.add(a.id());
+            PrevisionProducto p = previsiones.get(a.id());
+            if (p != null && p.picoTemporada() && p.cambio() == Cambio.SUBIR && p.objetivoSugerido() > a.stockObjetivo()) {
+                resultado.add(conNumeros(a, Math.max(a.stockMinimo(), p.minimoSugerido()), p.objetivoSugerido()));
+                notas.put(a.id(), p.notaTemporada());
+            } else {
+                resultado.add(a);
+            }
+        }
+        for (PrevisionProducto p : previsiones.values()) {
+            if (!yaIncluidos.contains(p.id()) && p.picoTemporada() && p.cambio() == Cambio.SUBIR
+                    && p.minimoSugerido() > p.stockMinimo() && p.stockActual() <= p.minimoSugerido()) {
+                int objetivo = Math.max(p.stockObjetivo(), p.objetivoSugerido());
+                resultado.add(new AvisoStock(p.id(), p.sku(), p.nombre(), p.categoria(), p.unidad(), p.stockActual(),
+                        p.minimoSugerido(), objetivo, objetivo - p.stockActual(), p.distribuidoraPreferidaId()));
+                notas.put(p.id(), p.notaTemporada());
+            }
+        }
+        return resultado;
+    }
+
+    private static AvisoStock conNumeros(AvisoStock a, int minimo, int objetivo) {
+        return new AvisoStock(a.id(), a.sku(), a.nombre(), a.categoria(), a.unidad(), a.stockActual(),
+                minimo, objetivo, objetivo - a.stockActual(), a.distribuidoraPreferidaId());
     }
 
     /**

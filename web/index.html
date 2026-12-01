@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Vencejo · Stock y reposición para tu tienda</title>
-<meta name="description" content="Vencejo vigila el stock de tu tienda, te avisa cuando algo baja y prepara los pedidos a tus distribuidoras. Tú solo apruebas.">
+<title>Vencejo · Stock y reposición para tu negocio y tu casa</title>
+<meta name="description" content="Vencejo vigila el stock de tu negocio o de tu casa, te avisa cuando algo baja y te prepara el pedido. Tú solo apruebas.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta property="og:title" content="Vencejo · Tu tienda no para. Tu stock, tampoco.">
-<meta property="og:description" content="Gestión de stock con avisos y pedidos de reposición preparados para pequeñas tiendas.">
+<meta property="og:description" content="Gestión de stock con avisos y pedidos de reposición preparados, para el pequeño comercio y para casa.">
 <meta property="og:image" content="og.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#16233F">
@@ -22,7 +22,7 @@ try{const t=localStorage.getItem('vencejo-tema');if(t==='light'||t==='dark')docu
 <style>
 /* VOICE occasion: landing de producto para tenderos, cercana y de mostrador
    IDEA el vencejo vuela sin posarse sobre los tejados del barrio al atardecer: la tienda vigilada de día y de noche
-   PICTURE el panel real de Vencejo (demo ferretería) sobre un cielo de atardecer con tejados y el vencejo
+   PICTURE un simulador del panel de Vencejo (alimentación, ferretería, papelería o casa) sobre un cielo de atardecer con tejados y el vencejo
    COLOUR azul noche #16233F, cal #F7F3EC, atardecer #E8693C, cielo #9CC3E6 (guía de marca aprobada)
    TYPE Bricolage Grotesque 800 + Inter (marca)
    LAYOUT portátil: título a la izquierda y panel a la derecha sobre la banda nocturna; móvil: título, panel, botones */
@@ -106,14 +106,10 @@ a{color:inherit}
 .paso{position:relative;padding-top:64px}
 .paso .num{position:absolute;top:0;left:0;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--noche);color:#fff;font:800 20px "Bricolage Grotesque",sans-serif}
 .paso.sol .num{background:var(--sol)}
+.paso .num svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.prob p{font-size:17px}
 .paso p{color:var(--soft);margin-top:8px}
 .pasos::before{content:"";position:absolute;top:24px;left:24px;right:12%;border-top:2px dashed var(--line)}
-
-/* funciones */
-.funcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:36px}
-.func{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:22px}
-.func svg{width:36px;height:36px;margin-bottom:14px}
-.func p{color:var(--soft);margin-top:8px}
 
 /* para quién */
 .quien{background:var(--noche);color:#fff}
@@ -166,6 +162,10 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
 /* simulador */
 .sim .app-bar .vivo{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:#BFE3C9;white-space:nowrap}
 .sim .vivo::before{content:"";width:8px;height:8px;border-radius:50%;background:#4CC27A}
+.sim-tipo{display:flex;flex-wrap:wrap;gap:6px}
+.sim-tipo button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #CFC6B8;background:#fff;color:#16233F;font:600 13px Inter,sans-serif;cursor:pointer}
+.sim-tipo button:hover{background:#F2ECE2}
+.sim-tipo button[aria-pressed=true]{background:#16233F;border-color:#16233F;color:#fff}
 .sim-intro{font-size:13.5px;color:#4B5670;line-height:1.45}
 .sim-intro b{color:#16233F}
 .kpi{transition:border-color .3s,background-color .3s}
@@ -282,13 +282,13 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
  .hero .in{grid-template-columns:minmax(0,1fr)}
  .pasos{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:32px}
  .pasos::before{display:none}
- .funcs{grid-template-columns:repeat(2,minmax(0,1fr))}
+
  .quien .in,.final .in{grid-template-columns:minmax(0,1fr)}
  .top nav{display:none}
  .top .btn{margin-left:auto}
 }
 @media(max-width:600px){
- .prob,.funcs,.pasos,.duo{grid-template-columns:minmax(0,1fr)}
+ .prob,.duo{grid-template-columns:minmax(0,1fr)}
  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
  .app-bar .tabs{display:none}
  .fila{grid-template-columns:minmax(0,1fr) auto}
@@ -333,17 +333,20 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
  <div class="in">
   <div>
    <h1>Tu tienda no para. <span>Tu stock, tampoco.</span></h1>
-   <p class="lead">Vencejo vigila el stock de tu tienda, te avisa antes de que algo se agote y prepara el pedido a tu distribuidora. Tú solo lo revisas y lo apruebas.</p>
+   <p class="lead">Te avisa antes de que algo se acabe y te prepara el pedido. Tú solo apruebas.</p>
    <div class="ctas">
     <a class="btn sol" href="#simulador">Pruébalo aquí mismo</a>
     <a class="btn linea" href="#espera">Apúntate gratis</a>
    </div>
-   <p class="nota">Proyecto en desarrollo. Sin coste mientras dure la fase de pruebas.</p>
+   <p class="nota">Gratis durante las pruebas.</p>
   </div>
   <section class="app sim" id="simulador" aria-labelledby="sim-t">
-   <div class="app-bar"><b>vencejo</b><small>Ferretería El Tornillo · simulador</small><span class="vivo">En directo</span></div>
+   <div class="app-bar"><b>vencejo</b><small id="sim-nombre">Ultramarinos La Esquina · simulador</small><span class="vivo">En directo</span></div>
    <div class="app-body">
-    <p class="sim-intro" id="sim-t"><b>Haz de tendero:</b> vende productos y mira qué hace Vencejo cuando algo baja del mínimo.</p>
+    <div class="sim-tipo" id="sim-tipo" role="group" aria-label="Elige un negocio de ejemplo">
+     <button type="button" data-esc="alim" aria-pressed="true">Alimentación</button><button type="button" data-esc="ferr" aria-pressed="false">Ferretería</button><button type="button" data-esc="pape" aria-pressed="false">Papelería</button><button type="button" data-esc="casa" aria-pressed="false">En casa</button>
+    </div>
+    <p class="sim-intro" id="sim-t"><b>Pruébalo:</b> vende y mira qué pasa al bajar del mínimo.</p>
     <div class="kpis">
      <div class="kpi"><b id="k-vend">0</b><span>Vendidos hoy</span></div>
      <div class="kpi" id="kc-bajo"><b id="k-bajo">0</b><span>En stock bajo</span></div>
@@ -370,33 +373,10 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
 <section class="band" id="problema">
  <div class="in">
   <h2>Llevar el stock a ojo sale caro.</h2>
-  <p class="lead">En una tienda pequeña el inventario vive en una libreta, en una hoja de cálculo o en la cabeza de quien atiende. Funciona hasta que no funciona.</p>
   <div class="prob">
-   <div class="rv"><b>«No me queda»</b><p>El cliente pide algo que se acabó ayer y se va a la gran superficie. No vuelve.</p></div>
-   <div class="rv" style="--d:1"><b>Pedidos a última hora</b><p>Llamadas y WhatsApps a la distribuidora con prisas, olvidos y portes de más.</p></div>
-   <div class="rv" style="--d:2"><b>Dinero en la estantería</b><p>Se compra de más por miedo a quedarse sin nada, y el género parado no se cobra.</p></div>
-  </div>
- </div>
-</section>
-
-
-<section class="band calc-band" id="calculadora">
- <div class="in calc">
-  <div class="rv">
-   <h2>¿Cuánto te cuesta llevarlo a ojo?</h2>
-   <p class="lead">Mueve los controles con los números de tu tienda. Es una cuenta rápida, no una promesa.</p>
-   <div class="ctrl">
-    <div class="campo"><label for="c-horas">Horas a la semana revisando estanterías y haciendo pedidos</label><output for="c-horas" id="o-horas">3 h</output><input type="range" id="c-horas" min="1" max="12" value="3" step="1"></div>
-    <div class="campo"><label for="c-roturas">Veces al mes que dices «no me queda»</label><output for="c-roturas" id="o-roturas">8</output><input type="range" id="c-roturas" min="0" max="40" value="8" step="1"></div>
-    <div class="campo"><label for="c-ticket">Lo que gasta de media un cliente</label><output for="c-ticket" id="o-ticket">15 €</output><input type="range" id="c-ticket" min="3" max="80" value="15" step="1"></div>
-   </div>
-  </div>
-  <div class="resultado rv" style="--d:1">
-   <p class="r-tit">Con Vencejo podrías recuperar cada mes</p>
-   <div class="r-num"><b id="r-horas">8 h</b><span>de tu tiempo, para atender o para ti</span></div>
-   <div class="r-num"><b id="r-euros">60 €</b><span>en ventas que hoy se van a otra tienda</span></div>
-   <p class="r-anual">Al año: <b id="r-anual">720 €</b> y <b id="r-dias">12 días</b> de trabajo.</p>
-   <p class="r-sup">Suponemos que Vencejo te ahorra el 60 % del tiempo de revisar y pedir, y que evitas la mitad de las roturas de stock. Una jornada son 8 horas.</p>
+   <div class="rv"><b>«No me queda»</b><p>Y el cliente se va a otra tienda.</p></div>
+   <div class="rv" style="--d:1"><b>Pedidos con prisas</b><p>Llamadas, olvidos y portes de más.</p></div>
+   <div class="rv" style="--d:2"><b>Dinero parado</b><p>Género que compraste de más por miedo.</p></div>
   </div>
  </div>
 </section>
@@ -404,26 +384,32 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
 <section class="band como" id="como">
  <div class="in">
   <h2>Cómo funciona</h2>
-  <p class="lead">Como un buen encargado que no se toma vacaciones. Vencejo propone, tú decides. <a class="enlace" href="#simulador">Pruébalo en el simulador de arriba</a>.</p>
+  <p class="lead">Vencejo propone, tú decides.</p>
   <div class="pasos">
-   <div class="paso rv" style="--d:0"><span class="num">1</span><h3>Das de alta tu género</h3><p>Productos, stock actual, mínimo y distribuidora de cada uno. Se hace una vez.</p></div>
-   <div class="paso rv" style="--d:1"><span class="num">2</span><h3>Vencejo vigila</h3><p>Cada venta y cada entrada actualiza el stock. Cuando algo baja del mínimo, te avisa.</p></div>
-   <div class="paso rv" style="--d:2"><span class="num">3</span><h3>El agente prepara el pedido</h3><p>Agrupa lo que falta por distribuidora, calcula cantidades y deja el borrador listo.</p></div>
-   <div class="paso sol rv" style="--d:3"><span class="num">4</span><h3>Tú apruebas</h3><p>Revisas, cambias lo que quieras y das el visto bueno. Nada se pide sin tu permiso.</p></div>
+   <div class="paso rv" style="--d:0"><span class="num"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 5v15"/></svg></span><h3>Apuntas lo que tienes</h3><p>Una sola vez.</p></div>
+   <div class="paso rv" style="--d:1"><span class="num"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 1 6 6v4l2 4H4l2-4V9a6 6 0 0 1 6-6zM10 20a2 2 0 0 0 4 0"/></svg></span><h3>Vencejo vigila</h3><p>Te avisa al bajar del mínimo.</p></div>
+   <div class="paso rv" style="--d:2"><span class="num"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><h3>Prepara el pedido</h3><p>Por proveedor y con cantidades.</p></div>
+   <div class="paso sol rv" style="--d:3"><span class="num"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><h3>Tú apruebas</h3><p>Nada sale sin tu permiso.</p></div>
   </div>
  </div>
 </section>
 
-<section class="band" id="funciones">
- <div class="in">
-  <h2>Lo justo para no quedarte sin nada.</h2>
-  <div class="funcs">
-   <div class="func rv"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><rect x="4" y="6" width="28" height="24" rx="4"/><path d="M4 14h28M13 6v24"/></svg><h3>Inventario claro</h3><p>Todo tu género en una lista: stock, mínimo, categoría y proveedor de cada producto.</p></div>
-   <div class="func rv"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><path d="M18 5a9 9 0 0 1 9 9v7l3 5H6l3-5v-7a9 9 0 0 1 9-9zM14 30a4 4 0 0 0 8 0"/></svg><h3>Avisos de stock bajo</h3><p>Ves en el panel qué se está acabando y qué ya se agotó, antes de que te lo pida un cliente.</p></div>
-   <div class="func rv"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><path d="M6 26l8-8 6 6 10-12"/><path d="M24 12h6v6"/></svg><h3>Movimientos</h3><p>Ventas, entradas y ajustes quedan registrados con fecha. Sabes qué pasó y cuándo.</p></div>
-   <div class="func rv"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><rect x="7" y="4" width="22" height="28" rx="3"/><path d="M12 12h12M12 18h12M12 24h7"/></svg><h3>Pedidos preparados</h3><p>El agente convierte los avisos en borradores de pedido por distribuidora, con cantidades sugeridas.</p></div>
-   <div class="func rv"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><path d="M7 18l7 7 15-15"/></svg><h3>Tú tienes la última palabra</h3><p>Ningún pedido sale sin tu aprobación. Puedes editarlo, aprobarlo o descartarlo.</p></div>
-   <div class="func rv"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><path d="M4 26h20V12H4zM24 17h5l3 4v5h-8"/><circle cx="10" cy="28" r="3"/><circle cx="27" cy="28" r="3"/></svg><h3>Tus distribuidoras</h3><p>Guarda sus catálogos, precios y plazos de entrega para que cada pedido vaya a quien toca.</p></div>
+<section class="band calc-band" id="calculadora">
+ <div class="in calc">
+  <div class="rv">
+   <h2>¿Cuánto te cuesta?</h2>
+   <div class="ctrl">
+    <div class="campo"><label for="c-horas">Horas a la semana con el stock</label><output for="c-horas" id="o-horas">3 h</output><input type="range" id="c-horas" min="1" max="12" value="3" step="1"></div>
+    <div class="campo"><label for="c-roturas">Veces al mes que algo se agota</label><output for="c-roturas" id="o-roturas">8</output><input type="range" id="c-roturas" min="0" max="40" value="8" step="1"></div>
+    <div class="campo"><label for="c-ticket">Gasto medio por cliente</label><output for="c-ticket" id="o-ticket">15 €</output><input type="range" id="c-ticket" min="3" max="80" value="15" step="1"></div>
+   </div>
+  </div>
+  <div class="resultado rv" style="--d:1">
+   <p class="r-tit">Con Vencejo recuperas al mes</p>
+   <div class="r-num"><b id="r-horas">8 h</b><span>de tu tiempo</span></div>
+   <div class="r-num"><b id="r-euros">60 €</b><span>en ventas</span></div>
+   <p class="r-anual">Al año: <b id="r-anual">720 €</b> y <b id="r-dias">12 días</b> de trabajo.</p>
+   <p class="r-sup">Estimación: 60 % menos tiempo y la mitad de agotados.</p>
   </div>
  </div>
 </section>
@@ -431,29 +417,27 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
 <section class="band quien" id="para-quien">
  <div class="in">
   <div>
-   <h2>Hecho para tiendas de barrio.</h2>
-   <p class="lead">Para negocios con poco stock y poco tiempo, que no necesitan un programa de gran empresa sino algo que se entienda a la primera.</p>
+   <h2>Para el pequeño comercio. Y para casa.</h2>
    <ul>
-    <li>Sin instalaciones: se usa desde el navegador, en el ordenador o el móvil.</li>
-    <li>Pensado para cientos de productos, no para cien mil.</li>
-    <li>Con palabras de mostrador, no de almacén logístico.</li>
+    <li>Sin instalar nada: navegador o móvil.</li>
+    <li>Para cientos de productos, no cien mil.</li>
+    <li>Sin jerga de almacén.</li>
    </ul>
   </div>
-  <div class="tiendas" aria-label="Tipos de tienda">
-   <span class="d">Ferreterías</span><span>Ultramarinos</span><span>Droguerías</span><span>Papelerías</span><span>Tiendas de mascotas</span><span>Bazares</span><span>Herbolarios</span><span>Tiendas de electricidad</span><span>Bodegas</span>
+  <div class="tiendas" aria-label="Para quién es Vencejo">
+   <span>Alimentación</span><span>Ferreterías</span><span>Papelerías</span><span>Droguerías</span><span>Mascotas</span><span>Bazares</span><span>Floristerías</span><span class="d">Y tu casa</span>
   </div>
  </div>
 </section>
 
 <section class="band" id="preguntas">
  <div class="in faq">
-  <h2 class="rv">Preguntas de mostrador</h2>
+  <h2 class="rv">Preguntas rápidas</h2>
   <div class="rv" style="--d:1">
-   <details><summary>¿Cuánto cuesta?</summary><p>Nada mientras dure la fase de pruebas. Cuando haya precio lo diremos claro y con tiempo, y pensado para el bolsillo de una tienda pequeña.</p></details>
-   <details><summary>¿Tengo que instalar algo?</summary><p>No. Vencejo se usa desde el navegador, en el ordenador del mostrador o en el móvil.</p></details>
-   <details><summary>¿Vencejo pide a la distribuidora sin preguntarme?</summary><p>Nunca. El agente prepara el borrador del pedido con productos y cantidades, y no sale nada hasta que tú lo apruebas. Puedes cambiarlo o descartarlo.</p></details>
-   <details><summary>¿Funciona con mis distribuidoras?</summary><p>Guardas sus catálogos, precios y plazos, y cada pedido se agrupa por distribuidora. En la demo las distribuidoras son de ejemplo; la conexión directa con distribuidoras reales está en desarrollo.</p></details>
-   <details><summary>Tengo pocos productos, ¿me compensa?</summary><p>Está pensado justo para eso: tiendas con cientos de productos, no cien mil, que quieren dejar la libreta sin aprender un programa de almacén.</p></details>
+   <details><summary>¿Cuánto cuesta?</summary><p>Nada durante la fase de pruebas.</p></details>
+   <details><summary>¿Hay que instalar algo?</summary><p>No. Funciona en el navegador, en el ordenador o en el móvil.</p></details>
+   <details><summary>¿Pide sin preguntarme?</summary><p>Nunca. Prepara el pedido y tú lo apruebas, lo cambias o lo descartas.</p></details>
+   <details><summary>¿Sirve sin tener negocio?</summary><p>Sí. Lleva tu despensa y te prepara la lista de la compra.</p></details>
   </div>
  </div>
 </section>
@@ -461,26 +445,26 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
 <section class="band final">
  <div class="in">
   <div class="caja demo" id="demo">
-   <h2>Pruébalo con una ferretería de ejemplo.</h2>
-   <p>La demo trae «Ferretería El Tornillo» con 31 productos y tres distribuidoras. Simula un día de ventas y mira cómo Vencejo prepara los pedidos.</p>
+   <h2>Prueba la app.</h2>
+   <p>Una tienda de ejemplo con 31 productos y tres proveedores.</p>
    <div class="ctas" style="display:flex;flex-wrap:wrap;gap:12px">
     <a class="btn linea" id="enlace-demo" href="https://github.com/rgr05/vencejo">Ver el proyecto en GitHub</a>
    </div>
-   <p id="demo-estado" style="font-size:14px">La demo online se publica muy pronto. Mientras, puedes ver el código o apuntarte para que te avisemos.</p>
+   <p id="demo-estado" style="font-size:14px">Demo online muy pronto.</p>
   </div>
   <div class="caja espera" id="espera">
-   <h2 style="font-size:clamp(26px,3vw,34px)">Lista de espera gratuita</h2>
-   <p>Déjanos tus datos y te avisamos cuando puedas usar Vencejo en tu tienda. Sin compromiso.</p>
+   <h2 style="font-size:clamp(26px,3vw,34px)">Lista de espera</h2>
+   <p>Te avisamos cuando puedas usarlo. Gratis y sin compromiso.</p>
    <form id="form-espera">
     <div class="duo">
      <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" autocomplete="name" required></div>
-     <div><label for="tienda">Tipo de tienda</label>
-      <select id="tienda" name="tienda"><option>Ferretería</option><option>Ultramarinos</option><option>Droguería</option><option>Papelería</option><option>Otra</option></select></div>
+     <div><label for="tienda">¿Para qué lo usarías?</label>
+      <select id="tienda" name="tienda"><option>Alimentación</option><option>Ferretería</option><option>Papelería</option><option>Droguería</option><option>Otro comercio</option><option>Para casa</option></select></div>
     </div>
     <div><label for="correo">Correo electrónico</label><input id="correo" name="correo" type="email" autocomplete="email" required></div>
     <button class="btn sol" type="submit">Apuntarme</button>
-    <p class="aviso">Se abrirá tu programa de correo con el mensaje listo para enviar a <a href="mailto:vencejo.app@gmail.com">vencejo.app@gmail.com</a>. Solo usaremos tu correo para avisarte de Vencejo.</p>
-    <p id="gracias" hidden>Te hemos preparado el correo. Si no se ha abierto, escríbenos a vencejo.app@gmail.com con tu nombre y tu tipo de tienda.</p>
+    <p class="aviso">Se abre tu correo con el mensaje listo para <a href="mailto:vencejo.app@gmail.com">vencejo.app@gmail.com</a>. Solo lo usamos para avisarte.</p>
+    <p id="gracias" hidden>Correo preparado. Si no se abre, escríbenos a vencejo.app@gmail.com.</p>
    </form>
   </div>
  </div>
@@ -490,7 +474,7 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
 <footer class="band" style="padding-block:36px">
  <div class="in">
   <a class="marca" href="#inicio"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="47" cy="16.5" r="5.5" fill="#E8693C"/><g fill="#fff" transform="translate(32 34) rotate(-18) scale(.9) translate(-32 -32)"><use href="#ave"/></g></svg>vencejo</a>
-  <p>El vencejo pasa meses volando sin posarse y siempre vuelve a los tejados del barrio. Así queremos cuidar tu stock.</p>
+  <p>Como el vencejo: siempre en vuelo, siempre vigilando.</p>
   <p style="flex:0 1 auto">Contacto: <a href="mailto:vencejo.app@gmail.com">vencejo.app@gmail.com</a> · <a href="https://github.com/rgr05/vencejo">GitHub</a></p>
  </div>
 </footer>
@@ -502,14 +486,14 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
  if (DEMO_URL) {
   const a = document.getElementById('enlace-demo');
   a.href = DEMO_URL; a.textContent = 'Abrir la demo'; a.classList.remove('linea'); a.style.cssText = 'background:#fff;color:#16233F';
-  document.getElementById('demo-estado').textContent = 'Es una demo con datos de ejemplo: puedes tocar todo sin miedo.';
+  document.getElementById('demo-estado').textContent = 'Datos de ejemplo: toca todo sin miedo.';
  }
  const f = document.getElementById('form-espera');
  f.addEventListener('submit', e => {
   e.preventDefault();
   const n = f.nombre.value.trim(), t = f.tienda.value, c = f.correo.value.trim();
   const asunto = 'Lista de espera Vencejo';
-  const cuerpo = `Hola, quiero apuntarme a la lista de espera de Vencejo.\n\nNombre: ${n}\nTipo de tienda: ${t}\nCorreo: ${c}`;
+  const cuerpo = `Hola, quiero apuntarme a la lista de espera de Vencejo.\n\nNombre: ${n}\nUso: ${t}\nCorreo: ${c}`;
   location.href = 'mailto:vencejo.app@gmail.com?subject=' + encodeURIComponent(asunto) + '&body=' + encodeURIComponent(cuerpo);
   document.getElementById('gracias').hidden = false;
  });
@@ -547,19 +531,60 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
  } else els.forEach(el => el.classList.add('vis'));
 }
 
-/* ===== Simulador de la ferretería ===== */
+/* ===== Simulador: un negocio (o una casa) de ejemplo ===== */
 {
- const DISTRIBUIDORAS = {
-  lev: { nombre: 'Suministros Levante', dias: 2 },
-  ele: { nombre: 'Electro Norte', dias: 1 }
+ // Cada escenario es un negocio (o una casa) de ejemplo con sus productos y dos proveedores.
+ const NEGOCIO = {
+  usar: 'Vender 1', usarAria: 'Vender una unidad de', usados: 'Vendidos hoy', dia: 'Simular un día de ventas',
+  intro: '<b>Pruébalo:</b> vende y mira qué pasa al bajar del mínimo.',
+  pedido: 'Pedido para', aprobar: 'Aprobar pedido', confirmado: n => `Pedido a ${n} enviado.`, llega: 'llega el',
+  perdida: (k, nom) => `${k === 1 ? '1 venta perdida' : `${k} ventas perdidas`}: no quedaba ${nom}.`,
+  vacio: '<b>Todo en orden.</b> Vencejo vigila mientras tú atiendes.'
  };
- const INICIAL = [
-  { id: 'tor', nombre: 'Tornillo madera 4×40', ud: 'cajas', stock: 7, min: 5, dist: 'lev', precio: 3.20 },
-  { id: 'cla', nombre: 'Clavo acero 30 mm', ud: 'cajas', stock: 5, min: 4, dist: 'lev', precio: 2.10 },
-  { id: 'cin', nombre: 'Cinta americana 50 m', ud: 'rollos', stock: 4, min: 3, dist: 'lev', precio: 4.50 },
-  { id: 'pil', nombre: 'Pilas alcalinas AA (pack 4)', ud: 'packs', stock: 8, min: 6, dist: 'ele', precio: 3.90 },
-  { id: 'bom', nombre: 'Bombilla LED E27', ud: 'uds.', stock: 6, min: 5, dist: 'ele', precio: 2.60 }
- ];
+ const ESCENARIOS = {
+  alim: { ...NEGOCIO, nombre: 'Ultramarinos La Esquina',
+   prov: { a: { nombre: 'Distribuciones Sur', dias: 1 }, b: { nombre: 'Lácteos del Valle', dias: 1 } },
+   productos: [
+    { id: 'lec', nombre: 'Leche entera 1 L', ud: 'bricks', stock: 8, min: 6, dist: 'b', precio: 0.85 },
+    { id: 'hue', nombre: 'Huevos (docena)', ud: 'docenas', stock: 5, min: 4, dist: 'b', precio: 1.90 },
+    { id: 'ace', nombre: 'Aceite de oliva 1 L', ud: 'botellas', stock: 4, min: 3, dist: 'a', precio: 7.20 },
+    { id: 'arr', nombre: 'Arroz 1 kg', ud: 'paquetes', stock: 6, min: 4, dist: 'a', precio: 1.10 },
+    { id: 'pan', nombre: 'Pan de molde', ud: 'bolsas', stock: 4, min: 3, dist: 'a', precio: 1.40 }
+   ] },
+  ferr: { ...NEGOCIO, nombre: 'Ferretería El Tornillo',
+   prov: { a: { nombre: 'Suministros Levante', dias: 2 }, b: { nombre: 'Electro Norte', dias: 1 } },
+   productos: [
+    { id: 'tor', nombre: 'Tornillo madera 4×40', ud: 'cajas', stock: 7, min: 5, dist: 'a', precio: 3.20 },
+    { id: 'cla', nombre: 'Clavo acero 30 mm', ud: 'cajas', stock: 5, min: 4, dist: 'a', precio: 2.10 },
+    { id: 'cin', nombre: 'Cinta americana 50 m', ud: 'rollos', stock: 4, min: 3, dist: 'a', precio: 4.50 },
+    { id: 'pil', nombre: 'Pilas alcalinas AA (pack 4)', ud: 'packs', stock: 8, min: 6, dist: 'b', precio: 3.90 },
+    { id: 'bom', nombre: 'Bombilla LED E27', ud: 'uds.', stock: 6, min: 5, dist: 'b', precio: 2.60 }
+   ] },
+  pape: { ...NEGOCIO, nombre: 'Papelería El Lápiz',
+   prov: { a: { nombre: 'Papeles Mediterráneo', dias: 2 }, b: { nombre: 'Escolar Norte', dias: 1 } },
+   productos: [
+    { id: 'fol', nombre: 'Folios A4 (paquete 500)', ud: 'paquetes', stock: 6, min: 4, dist: 'a', precio: 3.40 },
+    { id: 'cua', nombre: 'Cuaderno A4 cuadros', ud: 'uds.', stock: 7, min: 5, dist: 'b', precio: 1.20 },
+    { id: 'bol', nombre: 'Bolígrafo azul (caja 50)', ud: 'cajas', stock: 4, min: 3, dist: 'b', precio: 6.50 },
+    { id: 'car', nombre: 'Cartucho de tinta negra', ud: 'uds.', stock: 4, min: 3, dist: 'a', precio: 9.90 },
+    { id: 'peg', nombre: 'Pegamento en barra', ud: 'uds.', stock: 6, min: 5, dist: 'b', precio: 0.60 }
+   ] },
+  casa: { nombre: 'Tu casa · despensa y limpieza',
+   usar: 'Usar 1', usarAria: 'Gastar una unidad de', usados: 'Gastados hoy', dia: 'Simular una semana en casa',
+   intro: '<b>En casa:</b> gasta y mira cómo te prepara la compra.',
+   pedido: 'Compra en', aprobar: 'Confirmar compra', confirmado: n => `Compra en ${n} confirmada.`, llega: 'la tienes el',
+   perdida: (k, nom) => `No quedaba ${nom}: toca salir a comprar.`,
+   vacio: '<b>Todo en orden.</b> Vencejo vigila tu despensa.',
+   prov: { a: { nombre: 'Súper del barrio', dias: 1 }, b: { nombre: 'Droguería del barrio', dias: 1 } },
+   productos: [
+    { id: 'lec', nombre: 'Leche 1 L', ud: 'bricks', stock: 6, min: 4, obj: 8, dist: 'a', precio: 0.95 },
+    { id: 'caf', nombre: 'Café molido 250 g', ud: 'paquetes', stock: 3, min: 2, obj: 4, dist: 'a', precio: 3.10 },
+    { id: 'pas', nombre: 'Pasta 500 g', ud: 'paquetes', stock: 4, min: 3, obj: 6, dist: 'a', precio: 0.90 },
+    { id: 'pap', nombre: 'Papel higiénico (pack 12)', ud: 'packs', stock: 3, min: 2, obj: 4, dist: 'b', precio: 4.50 },
+    { id: 'det', nombre: 'Detergente lavadora', ud: 'botes', stock: 3, min: 2, obj: 4, dist: 'b', precio: 6.90 }
+   ] }
+ };
+ let esc = ESCENARIOS.alim;
  const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
  const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
  const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -570,7 +595,8 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
 
  const estado = p => p.stock === 0 ? 'agotado' : p.stock < p.min ? 'bajo' : 'ok';
  const pedido = p => enCamino.some(e => e.lineas.some(l => l.p === p));
- const cantidad = p => p.min * 2 + 2 - p.stock;          // repone hasta el doble del mínimo, más un margen
+ const objetivo = p => p.obj ?? p.min * 2 + 2;           // hasta dónde reponer (por defecto, el doble del mínimo y un margen)
+ const cantidad = p => objetivo(p) - p.stock;
  const diaLlegada = dias => {                             // salta el fin de semana
   const d = new Date(); d.setDate(d.getDate() + dias);
   while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
@@ -578,7 +604,7 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
  };
  const decir = t => { voz.textContent = ''; setTimeout(() => voz.textContent = t, 50); };
 
- // Borradores: lo que está bajo mínimos y aún no se ha pedido, agrupado por distribuidora
+ // Borradores: lo que está bajo mínimos y aún no se ha pedido, agrupado por proveedor
  function borradores() {
   const grupos = {};
   for (const p of productos) {
@@ -598,7 +624,7 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
    f.innerHTML = `<div><span class="f-nom">${p.nombre}</span><span class="f-meta"></span>
     <div class="barra" aria-hidden="true"><i></i><em></em></div></div>
     <span class="chip"></span>
-    <button class="vender" type="button" aria-label="Vender una unidad de ${p.nombre}">Vender 1</button>`;
+    <button class="vender" type="button" aria-label="${esc.usarAria} ${p.nombre}">${esc.usar}</button>`;
    f.querySelector('button').addEventListener('click', () => vender(p));
    p.fila = f;
    cajaFilas.append(f);
@@ -607,7 +633,7 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
 
  function pintarFilas() {
   for (const p of productos) {
-   const tope = p.min * 2 + 2, e = estado(p), f = p.fila;
+   const tope = objetivo(p), e = estado(p), f = p.fila;
    f.dataset.e = e;
    f.querySelector('.f-meta').innerHTML = `<b>${p.stock}</b> ${p.ud} · mínimo ${p.min}`;
    f.querySelector('.barra i').style.width = Math.min(100, p.stock / tope * 100) + '%';
@@ -642,17 +668,17 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
  function pintarAgente(b) {
   let html = '';
   if (!b.length && !enCamino.length) {
-   html = `<p><b>Todo en orden.</b> Vencejo vigila el stock mientras tú atiendes. Vende algo y mira qué pasa cuando baja del mínimo.</p>`;
+   html = `<p>${esc.vacio}</p>`;
   }
   for (const g of b) {
-   const d = DISTRIBUIDORAS[g.dist];
+   const d = esc.prov[g.dist];
    html += `<div class="tarjeta"><span class="etq">${icono}El agente propone</span>
-    <p><b>Pedido para ${d.nombre}.</b> ${g.lineas.length} ${g.lineas.length === 1 ? 'producto' : 'productos'}, ${euros.format(g.total)}. Si lo apruebas hoy, llega el ${diaLlegada(d.dias)}.</p>
+    <p><b>${esc.pedido} ${d.nombre}.</b> ${g.lineas.length} ${g.lineas.length === 1 ? 'producto' : 'productos'}, ${euros.format(g.total)}. Si das el visto bueno hoy, ${esc.llega} ${diaLlegada(d.dias)}.</p>
     <ul>${g.lineas.map(l => `<li><span>${l.p.nombre}</span><span>+${l.q} ${l.p.ud}</span></li>`).join('')}</ul>
-    <div class="acc"><button class="si" type="button" data-aprobar="${g.dist}">Aprobar pedido</button><span style="font-size:12px;color:#AEB8CB">Nada se pide sin tu permiso.</span></div></div>`;
+    <div class="acc"><button class="si" type="button" data-aprobar="${g.dist}">${esc.aprobar}</button><span style="font-size:12px;color:#AEB8CB">Tú decides.</span></div></div>`;
   }
   enCamino.forEach((e, i) => {
-   html += `<div class="tarjeta"><p><b>Pedido a ${DISTRIBUIDORAS[e.dist].nombre} enviado.</b> Llega el ${e.dia}.</p>
+   html += `<div class="tarjeta"><p><b>${esc.confirmado(esc.prov[e.dist].nombre)}</b> ${esc.llega[0].toUpperCase() + esc.llega.slice(1)} ${e.dia}.</p>
     <div class="acc"><button class="no" type="button" data-llegada="${i}">Simular la llegada</button></div></div>`;
   });
   agente.innerHTML = html;
@@ -691,13 +717,13 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
   if (p.stock === 0) {
    perdidas++;
    nota.hidden = false;
-   nota.textContent = `Se ${perdidas === 1 ? 'ha escapado 1 venta' : `han escapado ${perdidas} ventas`}: un cliente quería ${p.nombre} y no quedaba. Esto es lo que Vencejo intenta evitar.`;
+   nota.textContent = esc.perdida(perdidas, p.nombre);
    p.fila.classList.remove('sacude'); void p.fila.offsetWidth; p.fila.classList.add('sacude');
-   if (!silencioso) decir(`No queda ${p.nombre}. Venta perdida.`);
+   if (!silencioso) decir(`No queda ${p.nombre}.`);
    return;
   }
   p.stock--; vendidos++;
-  if (!silencioso) decir(`Vendido: ${p.nombre}. Quedan ${p.stock}.`);
+  if (!silencioso) decir(`${p.nombre}: quedan ${p.stock}.`);
   actualizar();
  }
 
@@ -706,14 +732,14 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
   if (apr) {
    const g = borradores().find(x => x.dist === apr.dataset.aprobar);
    if (!g) return;
-   const d = DISTRIBUIDORAS[g.dist];
+   const d = esc.prov[g.dist];
    enCamino.push({ dist: g.dist, lineas: g.lineas, dia: diaLlegada(d.dias) });
-   decir(`Pedido aprobado y enviado a ${d.nombre}.`);
+   decir(esc.confirmado(d.nombre));
    actualizar('[data-llegada="' + (enCamino.length - 1) + '"]');
   } else if (lle) {
    const e = enCamino.splice(+lle.dataset.llegada, 1)[0];
    e.lineas.forEach(l => l.p.stock += l.q);
-   decir(`Ha llegado el pedido de ${DISTRIBUIDORAS[e.dist].nombre}. Stock repuesto.`);
+   decir(`Recibido lo pedido a ${esc.prov[e.dist].nombre}. Stock repuesto.`);
    actualizar();
    (agente.querySelector('button') || $('sim-dia')).focus();
   }
@@ -730,17 +756,31 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
    if (pausa) await new Promise(r => setTimeout(r, pausa));
   }
   btn.disabled = false;
-  decir(`Día simulado: ${vendidos} ventas en total. Revisa lo que propone el agente.`);
+  decir('Simulación terminada. Revisa lo que propone el agente.');
  });
 
  function reiniciar() {
-  productos = INICIAL.map(p => ({ ...p }));
+  productos = esc.productos.map(p => ({ ...p }));
+  $('sim-nombre').textContent = esc.nombre + ' · simulador';
+  $('sim-t').innerHTML = esc.intro;
+  $('k-vend').nextElementSibling.textContent = esc.usados;
+  $('sim-dia').textContent = esc.dia;
   enCamino = []; vendidos = 0; perdidas = 0; firmaAnterior = '';
   nota.hidden = true;
   crearFilas();
   actualizar();
  }
  $('sim-reset').addEventListener('click', () => { reiniciar(); decir('Simulador reiniciado.'); });
+ // Selector de negocio
+ const selector = $('sim-tipo');
+ selector.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-esc]');
+  if (!b || ESCENARIOS[b.dataset.esc] === esc) return;
+  esc = ESCENARIOS[b.dataset.esc];
+  selector.querySelectorAll('[data-esc]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  reiniciar();
+  decir(`Ahora simulas: ${esc.nombre}.`);
+ });
  reiniciar();
 }
 

@@ -1,6 +1,9 @@
 package com.vencejo.onboarding;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -13,12 +16,16 @@ import java.util.Set;
 import javax.sql.DataSource;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.vencejo.comun.NoEncontradoException;
 import com.vencejo.comun.ReglaNegocioException;
@@ -30,6 +37,7 @@ import com.vencejo.onboarding.OnboardingDtos.ResultadoImportacion;
 import com.vencejo.onboarding.OnboardingDtos.Tienda;
 import com.vencejo.onboarding.OnboardingDtos.Umbral;
 import com.vencejo.producto.ProductoDtos.CrearProductoRequest;
+import com.vencejo.prevision.PrevisionService;
 import com.vencejo.producto.ProductoService;
 
 /**
@@ -48,15 +56,18 @@ public class OnboardingService {
     private final JdbcClient jdbc;
     private final DataSource dataSource;
     private final ProductoService productoService;
+    private final PrevisionService prevision;
     private final boolean permitirReinicio;
     private final long maxProductos;
 
     public OnboardingService(JdbcClient jdbc, DataSource dataSource, ProductoService productoService,
+                             PrevisionService prevision,
                              @Value("${vencejo.onboarding.permitir-reinicio:true}") boolean permitirReinicio,
                              @Value("${vencejo.demo.max-productos:1000}") long maxProductos) {
         this.jdbc = jdbc;
         this.dataSource = dataSource;
         this.productoService = productoService;
+        this.prevision = prevision;
         this.permitirReinicio = permitirReinicio;
         this.maxProductos = maxProductos;
     }
@@ -109,12 +120,24 @@ public class OnboardingService {
         // En PostgreSQL es transaccional: si algo falla después, se deshace también.
         jdbc.sql("TRUNCATE movimiento, linea_pedido, pedido, catalogo_distribuidora, producto, distribuidora RESTART IDENTITY")
                 .update();
+        // La previsión por temporada guarda en memoria las ventas de la tienda anterior: al confirmar, se olvidan
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                prevision.olvidarHistorial();
+            }
+        });
 
         if (ejemplo) {
             Connection conexion = DataSourceUtils.getConnection(dataSource); // la de esta transacción
             ScriptUtils.executeSqlScript(conexion, new ClassPathResource("db/migration/V2__datos_ferreteria.sql"));
             // Lo mismo que hace V3 para que el agente tenga que elegir distribuidora en la demo
             jdbc.sql("UPDATE producto SET distribuidora_preferida_id = NULL WHERE sku IN ('SIL-BL', 'PIL-AA')").update();
+            // Los datos de ejemplo de migraciones posteriores: códigos de barras (solo su UPDATE, no el ALTER)
+            // y el historial de ventas por temporada (su script solo inserta datos si la tienda no tiene historial)
+            ScriptUtils.executeSqlScript(conexion, soloDesde("db/migration/V20261201_1__codigo_barras.sql",
+                    "UPDATE producto p SET codigo_barras"));
+            ScriptUtils.executeSqlScript(conexion, new ClassPathResource("db/migration/V20261201_2__prevision_demanda.sql"));
             jdbc.sql("""
                     UPDATE tienda SET nombre = 'Ferretería El Tornillo', tipo_negocio = 'Ferretería', ciudad = NULL,
                                       responsable = NULL, email = NULL, es_demo = TRUE, onboarding_completado = FALSE
@@ -180,7 +203,7 @@ public class OnboardingService {
             int minimo = f.minimo() == null ? 0 : f.minimo();
             int objetivo = f.objetivo() == null ? 0 : f.objetivo();
             Long productoId = productoService.crear(new CrearProductoRequest(f.sku(), f.nombre(), f.categoria(),
-                    f.unidad(), f.stock(), minimo, objetivo, distribuidoraId)).getId();
+                    f.unidad(), f.stock(), minimo, objetivo, distribuidoraId, null)).getId();
             if (distribuidoraId != null) {
                 guardarOferta(distribuidoraId, productoId, f.precio(), f.lote());
             }
@@ -294,6 +317,20 @@ public class OnboardingService {
                 .list()
                 .forEach(e -> mapa.put(e.getKey(), e.getValue()));
         return mapa;
+    }
+
+    /** La parte de un script SQL que empieza en {@code marca}: para reutilizar datos sin repetir sus ALTER TABLE. */
+    private static Resource soloDesde(String ruta, String marca) {
+        try {
+            String sql = new ClassPathResource(ruta).getContentAsString(StandardCharsets.UTF_8);
+            int inicio = sql.indexOf(marca);
+            if (inicio < 0) {
+                throw new IllegalStateException("No encuentro «" + marca + "» en " + ruta);
+            }
+            return new ByteArrayResource(sql.substring(inicio).getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private static String vacioANull(String s) {
