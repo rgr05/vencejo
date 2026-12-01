@@ -100,16 +100,50 @@ a{color:inherit}
 .prob b{display:block;font:800 clamp(28px,3vw,38px)/1.05 "Bricolage Grotesque",sans-serif;margin-bottom:8px}
 .prob p{color:var(--soft)}
 
-/* cómo funciona */
-.como{background:var(--surf);border-block:1px solid var(--line)}
-.pasos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:40px;position:relative}
-.paso{position:relative;padding-top:64px}
-.paso .num{position:absolute;top:0;left:0;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--noche);color:#fff;font:800 20px "Bricolage Grotesque",sans-serif}
-.paso.sol .num{background:var(--sol)}
-.paso .num svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.prob p{font-size:17px}
-.paso p{color:var(--soft);margin-top:8px}
-.pasos::before{content:"";position:absolute;top:24px;left:24px;right:12%;border-top:2px dashed var(--line)}
+/* cómo funciona: escena de scroll (la estantería se vacía, salta el aviso, llega el pedido, apruebas) */
+.como{position:relative;background:var(--surf);border-block:1px solid var(--line)}
+.como-pin{padding-block:clamp(48px,7vw,96px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.como .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,72px);align-items:center;width:100%}
+.pasos{list-style:none;margin:32px 0 0;padding:0;display:grid;gap:18px}
+.paso{display:grid;grid-template-columns:48px minmax(0,1fr);column-gap:16px;align-items:start}
+.paso .num{grid-row:span 2;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--noche);color:#fff;font:800 20px "Bricolage Grotesque",sans-serif}
+.paso:last-child .num{background:var(--sol)}
+.paso h3{align-self:end}
+.paso p{color:var(--soft)}
+.paso-actual{display:none}
+/* la estantería (maqueta del panel, siempre en claro como el simulador) */
+.estante .app-body{gap:10px}
+.est-fila{background:#fff;border:1px solid #E4DDD1;border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.est-fila b{font-weight:600;font-size:15px}
+.est-fila small{color:#4B5670;font-size:13px}
+.est-fila .est-cuenta b{font:800 18px "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums}
+.est-huecos{grid-column:1/-1;display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+.est-huecos i{width:18px;height:24px;border-radius:4px;background:#16233F}
+.est-huecos i.vacio{background:none;outline:2px dashed #C9C1B3;outline-offset:-2px}
+.est-huecos i.min{margin-left:9px;position:relative}
+.est-huecos i.min::before{content:"";position:absolute;left:-8px;top:-3px;bottom:-3px;border-left:2px solid #B9481F}
+.est-fila.bajo{border-color:#B9481F;box-shadow:inset 3px 0 0 #B9481F}
+.est-fila.bajo .est-cuenta b{color:#B9481F}
+.est-avisos{display:grid;gap:8px}
+.est-aviso{background:#FFF4E5;border:1px solid #E8B77A;color:#16233F;border-radius:10px;padding:10px 12px;font-size:14px;align-self:start}
+.est-aviso b{color:#8A4A0F}
+.est-pedido{background:#16233F;color:#fff;border-radius:10px;padding:12px 14px;display:grid;gap:6px}
+.est-pedido small{color:#C9D1DF;font-size:12px}
+.est-pedido ul{margin:0;padding:0;list-style:none;display:grid;gap:2px;font-size:14px}
+.est-pedido .est-ok{display:inline-flex;align-items:center;justify-content:center;min-height:40px;border-radius:8px;background:#B9481F;color:#fff;font-weight:600;margin-top:4px}
+.est-pedido .est-ok .si{display:none}
+.est-pedido.aprobado .est-ok{background:#23704A}
+.est-pedido.aprobado .est-ok .no{display:none}
+.est-pedido.aprobado .est-ok .si{display:inline}
+/* con JavaScript y sin movimiento reducido: la escena se fija y avanza con el scroll */
+@media(prefers-reduced-motion:no-preference){
+ html.js .como{height:250svh}
+ html.js .como-pin{position:sticky;top:var(--cab,64px);height:calc(100svh - var(--cab,64px));display:flex;align-items:center;padding-block:24px}
+ html.js .est-avisos>*{grid-area:1/1}
+ html.js .como .paso .num{background:var(--noche);transition:background .25s ease,box-shadow .25s ease}
+ html.js .como .paso.ahora .num{background:var(--sol);box-shadow:0 0 0 4px color-mix(in srgb,var(--sol) 30%,transparent)}
+ html.js .est-aviso,html.js .est-pedido{opacity:0}
+}
 
 /* para quién */
 .quien{background:var(--noche);color:#fff}
@@ -243,7 +277,29 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
  .top .tema{margin-left:auto}
  .top .tema + .btn{margin-left:0}
 }
+@media(max-width:900px) and (prefers-reduced-motion:no-preference){
+ html.js .pasos{grid-template-columns:repeat(4,48px);gap:12px;margin-top:16px}
+ html.js .paso{display:block}
+ html.js .paso h3,html.js .paso p{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ html.js .paso-actual{display:block;min-height:3.4em;margin-top:12px}
+ html.js .paso-actual b{display:block;font:700 19px "Bricolage Grotesque",sans-serif}
+ html.js .paso-actual span{color:var(--soft)}
+}
+@media(max-width:900px) and (max-height:760px) and (prefers-reduced-motion:no-preference){
+ html.js .como-pin{padding-block:12px}
+ html.js .como .in{gap:12px}
+ html.js .como h2{font-size:24px}
+ html.js .pasos{margin-top:10px}
+ html.js .paso .num{width:40px;height:40px;font-size:17px}
+ html.js .pasos{grid-template-columns:repeat(4,40px)}
+ html.js .paso-actual{margin-top:8px;min-height:0;font-size:15px}
+ html.js .est-fila{padding:8px 10px}
+ html.js .est-fila small{display:none}
+ html.js .estante .app-body{padding:10px;gap:8px}
+ html.js .est-huecos i{height:16px}
+}
 @media(max-width:600px){
+ .est-huecos i{width:15px;height:20px}
  .sim .fila{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}
  .sim .fila .chip{grid-column:1;grid-row:2;justify-self:start}
  .sim .fila .vender{grid-column:2;grid-row:1/3}
@@ -280,8 +336,9 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
 }
 @media(max-width:900px){
  .hero .in{grid-template-columns:minmax(0,1fr)}
- .pasos{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:32px}
- .pasos::before{display:none}
+ .como .in{grid-template-columns:minmax(0,1fr);gap:20px}
+ .como h2{font-size:clamp(26px,7vw,34px)}
+ .como .lead{display:none}
 
  .quien .in,.final .in{grid-template-columns:minmax(0,1fr)}
  .top nav{display:none}
@@ -381,16 +438,33 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
  </div>
 </section>
 
-<section class="band como" id="como">
+<section class="como" id="como" aria-labelledby="como-t">
+ <div class="como-pin">
  <div class="in">
-  <h2>Cómo funciona</h2>
-  <p class="lead">Vencejo propone, tú decides.</p>
-  <div class="pasos">
-   <div class="paso rv" style="--d:0"><span class="num"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 5v15"/></svg></span><h3>Apuntas lo que tienes</h3><p>Una sola vez.</p></div>
-   <div class="paso rv" style="--d:1"><span class="num"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 1 6 6v4l2 4H4l2-4V9a6 6 0 0 1 6-6zM10 20a2 2 0 0 0 4 0"/></svg></span><h3>Vencejo vigila</h3><p>Te avisa al bajar del mínimo.</p></div>
-   <div class="paso rv" style="--d:2"><span class="num"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><h3>Prepara el pedido</h3><p>Por proveedor y con cantidades.</p></div>
-   <div class="paso sol rv" style="--d:3"><span class="num"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><h3>Tú apruebas</h3><p>Nada sale sin tu permiso.</p></div>
+  <div>
+   <h2 id="como-t">Cómo funciona</h2>
+   <p class="lead">Vencejo propone, tú decides.</p>
+   <ol class="pasos">
+    <li class="paso"><span class="num" aria-hidden="true">1</span><h3>Apuntas lo que tienes</h3><p>Una sola vez.</p></li>
+    <li class="paso"><span class="num" aria-hidden="true">2</span><h3>Vencejo vigila</h3><p>Te avisa al bajar del mínimo.</p></li>
+    <li class="paso"><span class="num" aria-hidden="true">3</span><h3>Prepara el pedido</h3><p>Por proveedor y con cantidades.</p></li>
+    <li class="paso"><span class="num" aria-hidden="true">4</span><h3>Tú apruebas</h3><p>Nada sale sin tu permiso.</p></li>
+   </ol>
+   <p class="paso-actual" id="paso-actual" aria-hidden="true"></p>
   </div>
+  <div class="app estante" role="img" aria-label="Ejemplo: la leche y los huevos bajan del mínimo, Vencejo avisa, prepara un pedido de 12 bricks de leche y 6 docenas de huevos, y tú lo apruebas.">
+   <div class="app-bar"><b>vencejo</b><small>Tu estantería · ejemplo</small></div>
+   <div class="app-body">
+     <div class="est-fila bajo" data-max="8" data-min="6"><span><b>Leche entera 1 L</b><br><small>mínimo 6 bricks</small></span><span class="est-cuenta"><b>3</b> bricks</span><span class="est-huecos"><i></i><i></i><i></i><i></i><i></i><i></i><i class="min"></i><i></i></span></div>
+     <div class="est-fila bajo" data-max="5" data-min="4"><span><b>Huevos (docena)</b><br><small>mínimo 4 docenas</small></span><span class="est-cuenta"><b>3</b> docenas</span><span class="est-huecos"><i></i><i></i><i></i><i></i><i class="min"></i></span></div>
+     <div class="est-fila" data-max="4" data-min="3"><span><b>Aceite de oliva 1 L</b><br><small>mínimo 3 botellas</small></span><span class="est-cuenta"><b>4</b> botellas</span><span class="est-huecos"><i></i><i></i><i></i><i class="min"></i></span></div>
+     <div class="est-avisos">
+      <p class="est-aviso"><b>Aviso:</b> leche y huevos bajo el mínimo.</p>
+      <div class="est-pedido"><small>Pedido preparado · Lácteos y Granja (ejemplo)</small><ul><li>Leche entera 1 L × 12 bricks</li><li>Huevos (docena) × 6 docenas</li></ul><span class="est-ok"><span class="no">Aprobar pedido</span><span class="si">✓ Aprobado y enviado</span></span></div>
+     </div>
+   </div>
+  </div>
+ </div>
  </div>
 </section>
 
@@ -518,6 +592,75 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
  });
  oscuroSistema.addEventListener('change', pintar);
  pintar();
+}
+
+/* ===== Cómo funciona: escena que avanza con el scroll =====
+   Tramos (0 = la escena se fija, 1 = se suelta):
+   0.00–0.12  la estantería se llena (paso 1)
+   0.14–0.42  se venden leche y huevos y bajan del mínimo (paso 2)
+   0.36–0.56  salta el aviso
+   0.50–0.62  llega el pedido preparado (paso 3)
+   0.78       el pedido queda aprobado (paso 4) */
+{
+ const escena = document.getElementById('como');
+ const sinMov = matchMedia('(prefers-reduced-motion: reduce)');
+ const cab = document.querySelector('.top');
+ const filas = [...escena.querySelectorAll('.est-fila')];
+ const huecos = filas.map(f => [...f.querySelectorAll('.est-huecos i')]);
+ const cuentas = filas.map(f => f.querySelector('.est-cuenta b'));
+ const VENTAS = [[8, 3, 0.14, 0.40], [5, 3, 0.22, 0.42], [4, 4, 0, 1]];
+ const aviso = escena.querySelector('.est-aviso'), pedido = escena.querySelector('.est-pedido');
+ const pasos = [...escena.querySelectorAll('.paso')], actual = document.getElementById('paso-actual');
+ const clamp = v => Math.min(1, Math.max(0, v));
+ const tramo = (p, a, b) => clamp((p - a) / (b - a));
+ const suave = t => 1 - (1 - t) ** 3;
+ let ultimo = -1, paso = -1, cifras = [];
+ const pintar = p => {
+  VENTAS.forEach(([desde, hasta, a, b], i) => {
+   const lleno = Math.round(desde * tramo(p, 0, 0.1));
+   const n = p < 0.12 ? lleno : Math.round(desde + (hasta - desde) * tramo(p, a, b));
+   if (cifras[i] === n) return;
+   cifras[i] = n;
+   cuentas[i].textContent = n;
+   huecos[i].forEach((h, k) => h.classList.toggle('vacio', k >= n));
+   filas[i].classList.toggle('bajo', n < +filas[i].dataset.min && p >= 0.12);
+  });
+  aviso.style.opacity = tramo(p, 0.36, 0.42) * (1 - tramo(p, 0.5, 0.56));
+  const t = suave(tramo(p, 0.5, 0.62));
+  pedido.style.opacity = t;
+  pedido.style.transform = `translateY(${(1 - t) * 16}px)`;
+  pedido.classList.toggle('aprobado', p >= 0.78);
+  const ahora = p < 0.12 ? 0 : p < 0.48 ? 1 : p < 0.74 ? 2 : 3;
+  if (ahora !== paso) {
+   paso = ahora;
+   pasos.forEach((li, i) => { li.classList.toggle('ahora', i === ahora); li.toggleAttribute('aria-current', false); });
+   pasos[ahora].setAttribute('aria-current', 'step');
+   actual.innerHTML = '';
+   const b = document.createElement('b'); b.textContent = (ahora + 1) + '. ' + pasos[ahora].querySelector('h3').textContent;
+   const s = document.createElement('span'); s.textContent = pasos[ahora].querySelector('p').textContent;
+   actual.append(b, s);
+  }
+ };
+ const estadoFinal = () => { ultimo = -1; cifras = []; pintar(1); aviso.style.cssText = ''; pedido.style.cssText = ''; };
+ let pendiente = false;
+ const medir = () => {
+  pendiente = false;
+  if (sinMov.matches) return;
+  const r = escena.getBoundingClientRect(), alto = innerHeight;
+  if (r.bottom < 0 || r.top > alto) return;
+  const top = cab ? cab.offsetHeight : 0;
+  const p = clamp((top - r.top) / Math.max(1, r.height - (alto - top)));
+  if (Math.abs(p - ultimo) < 0.0005) return;
+  ultimo = p;
+  pintar(p);
+ };
+ const pedir = () => { if (!pendiente) { pendiente = true; requestAnimationFrame(medir); } };
+ const ajustarCab = () => { if (cab) document.documentElement.style.setProperty('--cab', cab.offsetHeight + 'px'); pedir(); };
+ addEventListener('scroll', pedir, { passive: true });
+ addEventListener('resize', ajustarCab);
+ sinMov.addEventListener('change', () => sinMov.matches ? estadoFinal() : (ultimo = -1, pedir()));
+ ajustarCab();
+ if (sinMov.matches) estadoFinal(); else medir();
 }
 
 /* ===== Aparición suave al hacer scroll ===== */
