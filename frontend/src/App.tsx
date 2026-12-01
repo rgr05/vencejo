@@ -4,6 +4,7 @@ import {
   ArrowLeftRight, CalendarDays, ClipboardList, LayoutDashboard, Menu, Package, ScanBarcode, Truck, type LucideIcon,
 } from 'lucide-react'
 import Modal from './components/Modal'
+import Avisos from './components/Avisos'
 import simbolo from './simbolo.svg'
 import PanelPage from './pages/PanelPage'
 import InventarioPage from './pages/InventarioPage'
@@ -82,6 +83,8 @@ export default function App() {
         </Routes>
       </main>
       {!enBienvenida && <BarraInferior />}
+      {/* Avisos breves de confirmación. Los errores NO van ahí: se quedan en la pantalla. */}
+      <Avisos />
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Check, X } from 'lucide-react'
+import { avisar } from '../components/avisar'
 import { api, euros, formatearFecha, type EstadoAgente, type Pedido } from '../api'
 import AgenteEstado from '../components/AgenteEstado'
 import PedidoBorrador from '../components/PedidoBorrador'
@@ -91,7 +92,7 @@ export default function PedidosPage() {
         await api.aprobarPedido(p.id)
         hechos++
       }
-      setMensaje(`${hechos === 1 ? 'Aprobado 1 pedido' : `Aprobados ${hechos} pedidos`}. Puedes seguirlos en «En camino».`)
+      avisar(hechos === 1 ? 'Pedido aprobado' : `${hechos} pedidos aprobados`, 'Puedes seguirlos en «En camino».')
       setElegidos(new Set())
     } catch (e) {
       setError(`${hechos > 0 ? `Se aprobaron ${hechos}, pero ` : ''}no se pudo aprobar el pedido #${elegidosVigentes[hechos]?.id}: ${(e as Error).message}`)

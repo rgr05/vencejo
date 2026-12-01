@@ -555,3 +555,28 @@ section > h2 { margin: 8px 0 12px; }
 /* Que la barra no tape el último pedido */
 main:has(.barra-acciones) { padding-bottom: 120px; }
 @media (max-width: 700px) { main:has(.barra-acciones) { padding-bottom: calc(180px + env(safe-area-inset-bottom)); } }
+
+/* --- Avisos breves de confirmación (components/avisos.tsx) --- */
+.avisos {
+  position: fixed; z-index: 8; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(420px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+}
+@media (max-width: 700px) { .avisos { bottom: calc(92px + env(safe-area-inset-bottom)); } }
+.aviso-breve {
+  pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; padding: 12px 8px 12px 14px;
+  border-radius: 12px; background: var(--tinta); color: #fff; box-shadow: 0 12px 32px rgba(13, 22, 41, .3);
+  animation: aviso-entra 300ms var(--ease-out);
+}
+@keyframes aviso-entra { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+.aviso-breve-icono { color: #8fd4a8; flex-shrink: 0; margin-top: 1px; }
+.aviso-breve-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.aviso-breve-texto span { color: #c9d1e0; font-size: .88rem; }
+.aviso-breve-cerrar {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; padding: 0;
+  background: none; border: none; color: #c9d1e0;
+}
+.aviso-breve-cerrar:hover:not(:disabled) { background: rgba(255, 255, 255, .08); color: #fff; }
+.aviso-breve-cerrar:focus-visible { outline-color: var(--atardecer); }
+/* Si hay barra de acciones abierta, los avisos van por encima de ella */
+body:has(.barra-acciones) .avisos { bottom: calc(96px + env(safe-area-inset-bottom)); }
+@media (max-width: 700px) { body:has(.barra-acciones) .avisos { bottom: calc(160px + env(safe-area-inset-bottom)); } }

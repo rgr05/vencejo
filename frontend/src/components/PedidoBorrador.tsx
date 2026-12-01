@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { avisar } from './avisar'
 import { api, euros, formatearFecha, type Pedido } from '../api'
 
 interface Props {
@@ -55,6 +56,7 @@ export default function PedidoBorrador({ pedido, onCambio, onError, elegido = fa
       await api.editarLineas(pedido.id, Object.entries(cambios).map(([lineaId, cantidad]) => ({ lineaId: Number(lineaId), cantidad })))
     }
     await api.aprobarPedido(pedido.id)
+    avisar(`Pedido #${pedido.id} aprobado`, `Lo verás en «En camino» hasta que llegue de ${pedido.distribuidoraNombre}.`)
   })
 
   const rechazar = () => ejecutar(() => api.rechazarPedido(pedido.id))

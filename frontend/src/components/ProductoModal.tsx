@@ -4,6 +4,7 @@ import EscanerModal from '../escaner/EscanerModal'
 import EtiquetaEan13 from '../escaner/EtiquetaEan13'
 import { esEan13 } from '../escaner/lector'
 import Modal from './Modal'
+import { avisar } from './avisar'
 
 interface Props {
   producto: Producto | null // null = alta de un producto nuevo
@@ -54,6 +55,8 @@ export default function ProductoModal({ producto, codigoInicial, onCerrar, onGua
       } else {
         await api.crearProducto({ ...form, codigoBarras: form.codigoBarras.trim() })
       }
+      // Confirmación breve: el cambio también se ve en la lista, así que puede cerrarse sola
+      avisar(producto ? `Guardado: ${form.nombre}` : `Añadido: ${form.nombre}`)
       onGuardado()
     } catch (err) {
       setError((err as Error).message)
