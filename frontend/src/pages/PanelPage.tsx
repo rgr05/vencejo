@@ -65,6 +65,7 @@ export default function PanelPage() {
         <Kpi valor={panel.enStockBajo} texto="En stock bajo" enlace="/inventario?estado=BAJO" alerta={panel.enStockBajo > 0} />
         <Kpi valor={panel.agotados} texto="Agotados" enlace="/inventario?estado=AGOTADO" alerta={panel.agotados > 0} />
         <Kpi valor={panel.pedidosPendientes} texto="Pedidos por aprobar" enlace="/pedidos" />
+        <Kpi valor={panel.sugerenciasTemporada} texto="Sugerencias de temporada" enlace="/temporada" />
       </section>
 
       <div className="columnas">

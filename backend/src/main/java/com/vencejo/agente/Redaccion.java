@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.vencejo.comun.Unidades;
 import com.vencejo.distribuidora.OfertaCatalogo;
 
 /** Textos que escribe el agente cuando NO hay IA (modo "solo reglas"). También sirven de datos para el LLM. */
@@ -35,8 +36,14 @@ final class Redaccion {
         };
         int lote = l.oferta().unidadesPorLote();
         String lotes = lote <= 1 ? "" : " (" + l.lotes() + (l.lotes() == 1 ? " lote" : " lotes") + " de " + lote + ")";
-        String texto = "- " + a.nombre() + ": " + quedan + " y el mínimo es " + a.stockMinimo()
+        String minimo = l.notaTemporada() == null
+                ? " y el mínimo es " + a.stockMinimo()
+                : "; para esta temporada conviene tener al menos " + a.stockMinimo();
+        String texto = "- " + a.nombre() + ": " + quedan + minimo
                 + ". Pido " + unidades(l.cantidad(), a.unidad()) + lotes + " para llegar a " + a.stockObjetivo() + ".";
+        if (l.notaTemporada() != null) {
+            texto += " " + l.notaTemporada();
+        }
         if (l.eleccionNoObvia()) {
             texto += " Elijo " + l.oferta().distribuidoraNombre() + ": " + l.motivoEleccion() + ".";
         }
@@ -44,15 +51,11 @@ final class Redaccion {
     }
 
     static String unidades(int cantidad, String unidad) {
-        return cantidad + " " + (cantidad == 1 ? unidad : plural(unidad));
+        return Unidades.texto(cantidad, unidad);
     }
 
     static String plural(String unidad) {
-        if (unidad == null || unidad.isBlank() || unidad.equals("ud") || unidad.length() <= 2) {
-            return unidad == null ? "" : unidad; // "ud", "m", "l" no cambian
-        }
-        char ultima = unidad.charAt(unidad.length() - 1);
-        return "lrndj".indexOf(ultima) >= 0 ? unidad + "es" : unidad + "s"; // par→pares, caja→cajas, pack→packs
+        return Unidades.plural(unidad);
     }
 
     /** 46.8 → "46,80 €" (formato español). */

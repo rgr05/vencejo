@@ -47,4 +47,16 @@ class RedaccionTest {
     void eurosEnFormatoEspanol() {
         assertThat(Redaccion.euros(new java.math.BigDecimal("46.8"))).isEqualTo("46,80 €");
     }
+
+    @Test
+    void conPrevisionDeTemporadaLoExplica() {
+        AvisoStock radiador = new AvisoStock(40L, "RAD-2000", "Radiador de aceite 2000 W", "Climatización", "ud", 4, 5, 12, 8, 3L);
+        OfertaCatalogo sur = PlanificadorReposicionTest.oferta(3L, "Electro-Fontanería Sur", "34.50", 1, 3);
+        LineaPropuesta linea = new LineaPropuesta(radiador, sur, 8, "", "Reglas",
+                "Previsión para diciembre: alrededor de 16 ud (2,3 veces más que un mes normal).");
+
+        assertThat(Redaccion.linea(linea)).isEqualTo("- Radiador de aceite 2000 W: quedan 4 ud; para esta temporada conviene "
+                + "tener al menos 5. Pido 8 ud para llegar a 12. Previsión para diciembre: alrededor de 16 ud "
+                + "(2,3 veces más que un mes normal).");
+    }
 }
