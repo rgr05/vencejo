@@ -1,0 +1,11 @@
+// Despliegue de la web de presentación (carpeta web/) en Cloudflare Workers.
+// Solo sirve archivos estáticos: no hay código de Worker ni paso de compilación.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vencejo",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./web",
+    "not_found_handling": "404-page"
+  }
+}
