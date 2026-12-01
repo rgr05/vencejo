@@ -45,3 +45,8 @@ Los tokens CSS están en `frontend/src/index.css` (`--tinta`, `--atardecer`, `--
 ## Tono de voz
 
 Hablamos como el compañero de mostrador que sabe de números: de tú, con frases cortas y ejemplos de tienda real (tornillos, pilas, silicona), sin jerga técnica. Vencejo propone, el tendero decide: «Te propongo pedir 24 packs», nunca «Se ha generado una orden».
+
+## Contacto y redes
+
+- Correo: vencejo.app@gmail.com
+- X: [@VencejoAI](https://x.com/VencejoAI)
