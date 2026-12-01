@@ -28,10 +28,10 @@ Para la web de presentación (`web/index.html`) se usa la skill `scroll-web`, no
 |---|---|---|
 | Iconos | `lucide-react` | Importar icono a icono (`import { Package } from 'lucide-react'`). Siempre con texto al lado o `aria-label` en el botón; el icono lleva `aria-hidden`. |
 | Ventanas y menús | `<dialog>` nativo (`components/Modal.tsx`) | Modales y hojas inferiores (`variante="hoja"`): el navegador deja inerte el resto y gestiona Escape. Radix Dialog se probó y pesaba +15,6 kB gzip: solo si hiciera falta algo que el nativo no da (menús con submenús, por ejemplo). |
-| Avisos breves | `sonner` | Solo confirmaciones que también se ven en otro sitio («Movimiento registrado»). Los **errores nunca** van solo en un aviso que se cierra solo: se quedan en la pantalla. Lo que se puede deshacer tiene botón visible y sin prisa. |
+| Avisos breves | `avisar(título, detalle)` de `components/avisar.ts` | Propio (~1 kB, ideas de Sonner; Sonner pesaba +10 kB gzip). Solo confirmaciones que también se ven en otro sitio («Movimiento registrado»). Los **errores nunca** van en un aviso que se cierra solo: se quedan en la pantalla. Lo que se puede deshacer tiene botón visible y sin prisa. |
 | Gráficos | CSS/SVG propio | Los gráficos de la app son pequeños (12 barras): se hacen a mano. Recharts u otra librería solo si un gráfico necesita ejes, zoom o cientos de puntos, y cargada aparte (`lazy`). |
 
-Descartadas por peso o accesibilidad: Motion, Magic UI, dnd kit, shadcn/Tailwind (la app usa CSS
+Descartadas por peso o accesibilidad: Sonner y Radix (se midieron: +10 y +15 kB gzip), Motion, Magic UI, dnd kit, shadcn/Tailwind (la app usa CSS
 propio con tokens), Storybook y Penpot. Cualquier dependencia nueva: revisar licencia, que no tenga
 scripts de instalación y **medir el bundle antes y después** (`npm run build` muestra el gzip).
 

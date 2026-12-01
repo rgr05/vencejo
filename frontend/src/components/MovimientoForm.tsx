@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { api, type Producto, type TipoMovimiento } from '../api'
 import EscanerModal from '../escaner/EscanerModal'
+import { avisar } from './avisar'
 
 interface Props {
   productos: Producto[]
@@ -44,6 +45,8 @@ export default function MovimientoForm({ productos, productoFijo, onRegistrado }
     setGuardando(true)
     try {
       await api.registrarMovimiento({ productoId, tipo, cantidad, motivo: motivo || motivosPorTipo[tipo] })
+      const signo = tipo === 'SALIDA' ? '−' : tipo === 'ENTRADA' || cantidad > 0 ? '+' : '−'
+      avisar(`Registrado: ${signo}${Math.abs(cantidad)} ${seleccionado?.nombre ?? ''}`.trim(), motivo || motivosPorTipo[tipo])
       setCantidad(1)
       setMotivo('')
       onRegistrado()
