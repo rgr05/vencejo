@@ -403,3 +403,24 @@ section > h2 { margin: 8px 0 12px; }
 .badge-ok { color: #1f6b40; } /* algo más oscuro: contraste AA (≥ 4,5:1) sobre su fondo verde claro */
 .nota-portal { margin-bottom: 16px; max-width: 72ch; }
 .badge-bajo { color: #7a4f0f; } /* contraste AA sobre su fondo */
+
+/* ---- Tablas en el móvil: cada fila se convierte en una ficha (nada se corta por la derecha) ---- */
+.bloque { display: block; }
+@media (max-width: 600px) {
+  .tabla-movil thead { display: none; }
+  .tabla-movil, .tabla-movil tbody, .tabla-movil tfoot { display: block; width: 100%; }
+  .tabla-movil tbody tr { display: flex; flex-direction: column; padding: 10px 12px; border-bottom: 1px solid var(--borde); }
+  .tabla-movil tbody tr:last-child { border-bottom: none; }
+  .tabla-movil td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0; border: 0; text-align: right; white-space: normal; }
+  .tabla-movil td[data-l]::before { content: attr(data-l); color: var(--texto-suave); text-align: left; font-size: .9rem; flex: 0 0 auto; font-family: 'Inter', system-ui, sans-serif; }
+  .tabla-movil td.celda-titulo { display: block; order: -1; text-align: left; font-weight: 600; padding-bottom: 6px; }
+  .tabla-movil td.celda-titulo .secundario { font-weight: 400; }
+  .tabla-movil td.acciones-fila { justify-content: flex-start; flex-wrap: wrap; padding-top: 8px; }
+  .tabla-movil td.acciones-fila button { flex: 1 1 auto; min-height: 44px; }
+  .tabla-movil td.col-precio { display: none; }
+  .tabla-movil tfoot tr { display: flex; justify-content: space-between; padding: 10px 12px; border-top: 1px solid var(--borde); }
+  .tabla-movil tfoot td { border: 0; padding: 0; }
+  .tabla-movil tfoot td:empty { display: none; }
+  .tabla-movil .input-cantidad { width: 88px; min-height: 44px; }
+  .tabla-movil select { max-width: 60%; min-height: 44px; }
+}

@@ -98,7 +98,7 @@ export default function PasoMinimos({ onAnterior, onSiguiente }: Props) {
       )}
 
       <div className="tabla-scroll tabla-umbrales">
-        <table>
+        <table className="tabla-movil">
           <thead>
             <tr>
               <th scope="col">Producto</th>
@@ -114,20 +114,20 @@ export default function PasoMinimos({ onAnterior, onSiguiente }: Props) {
               const estado = p.stockActual === 0 ? 'AGOTADO' : p.stockActual <= v.minimo ? 'BAJO' : 'OK'
               return (
                 <tr key={p.id} className={v.objetivo < v.minimo ? 'fila-agotado' : undefined}>
-                  <td>
+                  <td className="celda-titulo">
                     <div>{p.nombre}</div>
                     <div className="secundario">{p.sku}</div>
                   </td>
-                  <td className="num">{p.stockActual} {p.unidad}</td>
-                  <td className="num">
+                  <td className="num" data-l="Tienes">{p.stockActual} {p.unidad}</td>
+                  <td className="num" data-l="Mínimo">
                     <input className="input-cantidad" type="number" min={0} value={v.minimo}
                       aria-label={`Mínimo de ${p.nombre}`} onChange={(e) => cambiar(p.id, 'minimo', e.target.value)} />
                   </td>
-                  <td className="num">
+                  <td className="num" data-l="Objetivo">
                     <input className="input-cantidad" type="number" min={0} value={v.objetivo}
                       aria-label={`Objetivo de ${p.nombre}`} onChange={(e) => cambiar(p.id, 'objetivo', e.target.value)} />
                   </td>
-                  <td><EstadoBadge estado={estado} /></td>
+                  <td data-l="Quedaría"><EstadoBadge estado={estado} /></td>
                 </tr>
               )
             })}

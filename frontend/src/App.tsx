@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import simbolo from './simbolo.svg'
 import PanelPage from './pages/PanelPage'
@@ -29,6 +29,7 @@ export default function App() {
   const { tienda } = useTienda()
   const { pathname } = useLocation()
   const enBienvenida = pathname === '/bienvenida'
+  const flotanteVisible = useVisibleAlSubir()
 
   // Tienda recién creada y sin productos: lo primero es el asistente de bienvenida.
   const debeEmpezar = tienda && !tienda.datos.onboardingCompletado && tienda.progreso.productos === 0
@@ -72,7 +73,8 @@ export default function App() {
       </main>
       {pathname !== '/escanear' && !enBienvenida && (
         // En el móvil, el escáner siempre a mano con el pulgar
-        <NavLink to="/escanear" className="boton-flotante-escanear">Escanear</NavLink>
+        // Se aparta al bajar por la página (para no tapar botones como «Aceptar») y vuelve al subir o al llegar al final
+        <NavLink to="/escanear" className={`boton-flotante-escanear${flotanteVisible ? '' : ' oculto'}`}>Escanear</NavLink>
       )}
     </div>
   )
@@ -101,4 +103,31 @@ function AvisoConfiguracion() {
     )
   }
   return null
+}
+
+/**
+ * true mientras el botón flotante debe verse: arriba del todo, al subir y al llegar al final de la página.
+ * Al bajar se esconde para no tapar lo que se está leyendo. Solo escucha el scroll (pasivo) y como mucho
+ * actualiza el estado una vez por fotograma, así que no cuesta nada en móviles modestos.
+ */
+function useVisibleAlSubir(): boolean {
+  const [visible, setVisible] = useState(true)
+  useEffect(() => {
+    let ultimo = window.scrollY
+    let pendiente = false
+    const revisar = () => {
+      pendiente = false
+      const y = window.scrollY
+      const alFinal = window.innerHeight + y >= document.documentElement.scrollHeight - 24
+      if (y < 80 || alFinal || y < ultimo - 4) setVisible(true)
+      else if (y > ultimo + 4) setVisible(false)
+      ultimo = y
+    }
+    const alHacerScroll = () => {
+      if (!pendiente) { pendiente = true; requestAnimationFrame(revisar) }
+    }
+    window.addEventListener('scroll', alHacerScroll, { passive: true })
+    return () => window.removeEventListener('scroll', alHacerScroll)
+  }, [])
+  return visible
 }

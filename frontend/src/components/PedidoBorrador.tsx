@@ -74,7 +74,7 @@ export default function PedidoBorrador({ pedido, onCambio, onError }: Props) {
       )}
 
       <div className="tabla-scroll">
-        <table>
+        <table className="tabla-movil">
           <thead>
             <tr>
               <th>Producto</th>
@@ -90,15 +90,18 @@ export default function PedidoBorrador({ pedido, onCambio, onError }: Props) {
               const quitada = cantidad === 0
               return (
                 <tr key={l.id} className={quitada ? 'linea-quitada' : undefined}>
-                  <td>
+                  <td className="celda-titulo">
                     <div>{l.nombre}</div>
                     <div className="secundario">{l.sku}{l.unidadesPorLote > 1 && ` · se vende en lotes de ${l.unidadesPorLote}`}</div>
                   </td>
-                  <td className="num">
-                    {l.stockActual}
-                    <div className="secundario">mín. {l.stockMinimo} · obj. {l.stockObjetivo}</div>
+                  <td className="num" data-l="Stock">
+                    <span>
+                      {l.stockActual}
+                      <span className="secundario bloque">mín. {l.stockMinimo} · obj. {l.stockObjetivo}</span>
+                    </span>
                   </td>
-                  <td className="num">
+                  <td className="num" data-l="Cantidad">
+                    <span>
                     <input
                       className="input-cantidad"
                       type="number"
@@ -108,10 +111,11 @@ export default function PedidoBorrador({ pedido, onCambio, onError }: Props) {
                       aria-label={`Cantidad de ${l.nombre}`}
                       onChange={(e) => cambiar(l.id, l.cantidad, Math.max(0, Number(e.target.value)))}
                     />
-                    {cambios[l.id] !== undefined && <div className="secundario">el agente propuso {l.cantidad}</div>}
+                    {cambios[l.id] !== undefined && <span className="secundario bloque">el agente propuso {l.cantidad}</span>}
+                    </span>
                   </td>
-                  <td className="num col-precio">{euros.format(l.precioUnitario)}</td>
-                  <td className="num">{euros.format(cantidad * l.precioUnitario)}</td>
+                  <td className="num col-precio" data-l="Precio">{euros.format(l.precioUnitario)}</td>
+                  <td className="num" data-l="Subtotal">{euros.format(cantidad * l.precioUnitario)}</td>
                 </tr>
               )
             })}

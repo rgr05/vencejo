@@ -120,7 +120,7 @@ export default function PasoDistribuidoras({ onAnterior, onSiguiente }: Props) {
             <p className="exito" role="status">✓ Todos tus productos tienen distribuidora.</p>
           ) : (
             <div className="tabla-scroll">
-              <table>
+              <table className="tabla-movil">
                 <thead>
                   <tr>
                     <th scope="col">Producto</th>
@@ -135,22 +135,22 @@ export default function PasoDistribuidoras({ onAnterior, onSiguiente }: Props) {
                     const actual = nombreDistribuidora(p.distribuidoraPreferidaId)
                     return (
                       <tr key={p.id}>
-                        <td>
+                        <td className="celda-titulo">
                           <div>{p.nombre}</div>
                           <div className="secundario">{actual ? `Ahora: ${actual}` : p.sku}</div>
                         </td>
-                        <td>
+                        <td data-l="Distribuidora">
                           <select value={a.distribuidoraId} onChange={(e) => cambiar(p, 'distribuidoraId', e.target.value)}
                             aria-label={`Distribuidora de ${p.nombre}`}>
                             <option value="">{actual ? 'Sin cambios' : 'Elige…'}</option>
                             {distribuidoras.map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
                           </select>
                         </td>
-                        <td className="num">
+                        <td className="num" data-l="Precio de compra">
                           <input className="input-cantidad" inputMode="decimal" placeholder="0,00 €" value={a.precio}
                             aria-label={`Precio de ${p.nombre}`} onChange={(e) => cambiar(p, 'precio', e.target.value)} />
                         </td>
-                        <td className="num">
+                        <td className="num" data-l="Lote">
                           <input className="input-cantidad" type="number" min={1} value={a.lote}
                             aria-label={`Lote de ${p.nombre}`} onChange={(e) => cambiar(p, 'lote', e.target.value)} />
                         </td>

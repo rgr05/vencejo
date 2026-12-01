@@ -98,6 +98,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     font-weight: 700; font-size: 1.05rem; text-decoration: none; box-shadow: 0 6px 18px rgba(10, 16, 30, .3);
   }
   main { padding-bottom: 96px; }
+  .boton-flotante-escanear { transition: transform .2s ease, opacity .2s ease; }
+  .boton-flotante-escanear.oculto { transform: translateY(140%); opacity: 0; pointer-events: none; }
+  .boton-flotante-escanear.oculto:focus-visible { transform: none; opacity: 1; }
 }
+@media (prefers-reduced-motion: reduce) { .boton-flotante-escanear { transition: none; } }
 /* Visible solo para lectores de pantalla: en el móvil ahorra espacio sin perder el título de la página */
 .solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
