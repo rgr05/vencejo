@@ -130,7 +130,7 @@ export default function PasoTienda({ onSiguiente, onDemo }: Props) {
           <div>
             <strong>¿Solo quieres curiosear?</strong>
             <p className="secundario">
-              Carga una tienda de ejemplo (una ferretería con 31 productos y 3 distribuidoras) y salta directo a ver cómo
+              Carga una tienda de ejemplo (una ferretería con sus productos, 3 distribuidoras y un año de ventas) y salta directo a ver cómo
               el agente prepara un pedido.
             </p>
           </div>

@@ -79,4 +79,91 @@ class PedidoTest {
         assertThatThrownBy(() -> pedido.anadirLinea(tornillos, 6, new BigDecimal("4.20")))
                 .hasMessageContaining("ya está en el pedido");
     }
+
+    // ---- Portal de distribuidoras ----------------------------------------------------------------------
+
+    private Producto brocas;
+
+    /** Pedido aprobado con dos líneas que espera en el portal: 12 cajas de tornillos y 10 brocas. */
+    private void pedidoEnPortal() {
+        brocas = new Producto("BRO-6", "Broca 6 mm", "Brocas", "ud", 2, 10, 1L);
+        ReflectionTestUtils.setField(brocas, "id", 2L);
+        pedido.anadirLinea(tornillos, 12, new BigDecimal("4.20"));
+        pedido.anadirLinea(brocas, 10, new BigDecimal("1.50"));
+        ReflectionTestUtils.setField(pedido.getLineas().get(0), "id", 101L);
+        ReflectionTestUtils.setField(pedido.getLineas().get(1), "id", 102L);
+        pedido.aprobar();
+        pedido.esperarConfirmacionEnPortal();
+    }
+
+    @Test
+    void cicloCompletoEnElPortal() {
+        pedidoEnPortal();
+
+        pedido.confirmarPorDistribuidora("SIN-77", "Sale mañana a primera hora");
+        assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.CONFIRMADO);
+        pedido.marcarEnviadoPorDistribuidora();
+        pedido.marcarRecibido();
+
+        assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.RECIBIDO);
+        assertThat(pedido.getNotaDistribuidora()).isEqualTo("Sale mañana a primera hora");
+    }
+
+    @Test
+    void laDistribuidoraPuedeServirMenosPeroNoMas() {
+        pedidoEnPortal();
+
+        pedido.ajustarCantidadServida(102L, 6); // solo le quedan 6 brocas
+        pedido.ajustarCantidadServida(101L, 0); // y ningún tornillo
+
+        assertThat(pedido.getLineas().get(1).getCantidad()).isEqualTo(6);
+        assertThat(pedido.getLineas().get(1).getCantidadSolicitada()).isEqualTo(10);
+        assertThat(pedido.getTotal()).isEqualByComparingTo("9.00"); // 6 × 1,50
+        assertThatThrownBy(() -> pedido.ajustarCantidadServida(102L, 11)).hasMessageContaining("entre 0 y 10");
+        // Volver a lo pedido deja la línea como estaba
+        pedido.ajustarCantidadServida(102L, 10);
+        assertThat(pedido.getLineas().get(1).getCantidadSolicitada()).isNull();
+    }
+
+    @Test
+    void noSeConfirmaUnPedidoSinNadaQueServir() {
+        pedidoEnPortal();
+        pedido.ajustarCantidadServida(101L, 0);
+        pedido.ajustarCantidadServida(102L, 0);
+
+        assertThatThrownBy(() -> pedido.confirmarPorDistribuidora("X", null)).hasMessageContaining("No puedo servirlo");
+    }
+
+    @Test
+    void elRechazoDeLaDistribuidoraQuedaApuntadoConSuMotivo() {
+        pedidoEnPortal();
+
+        pedido.rechazarPorDistribuidora("Sin existencias hasta enero");
+
+        assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.RECHAZADO);
+        assertThat(pedido.getRechazadoPor()).isEqualTo(QuienRechaza.DISTRIBUIDORA);
+        assertThatThrownBy(() -> pedido.confirmarPorDistribuidora("X", null)).isInstanceOf(ReglaNegocioException.class);
+    }
+
+    @Test
+    void elPortalRespetaElOrdenDeLosPasos() {
+        pedido.anadirLinea(tornillos, 12, new BigDecimal("4.20"));
+        // Un borrador no se puede confirmar desde el portal: antes tiene que aprobarlo la tienda
+        assertThatThrownBy(() -> pedido.confirmarPorDistribuidora("X", null)).isInstanceOf(ReglaNegocioException.class);
+        pedido.aprobar();
+        pedido.esperarConfirmacionEnPortal();
+        // Ni se envía sin confirmar, ni lo "envía" la distribuidora simulada
+        assertThatThrownBy(() -> pedido.marcarEnviadoPorDistribuidora()).isInstanceOf(ReglaNegocioException.class);
+        assertThatThrownBy(() -> pedido.marcarEnviado("SIM-1")).isInstanceOf(ReglaNegocioException.class);
+        // Y la tienda ya no puede rechazarlo: está en manos de la distribuidora
+        assertThatThrownBy(() -> pedido.rechazar()).isInstanceOf(ReglaNegocioException.class);
+    }
+
+    @Test
+    void unPedidoDeLaSimuladaNoSeGestionaEnElPortal() {
+        pedido.anadirLinea(tornillos, 12, new BigDecimal("4.20"));
+        pedido.aprobar();
+
+        assertThatThrownBy(() -> pedido.confirmarPorDistribuidora("X", null)).isInstanceOf(ReglaNegocioException.class);
+    }
 }

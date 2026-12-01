@@ -82,13 +82,32 @@ public class PedidoService {
         return aRespuesta(pedido);
     }
 
-    /** El paso clave: SOLO una persona aprueba. Al aprobar, se envía a la distribuidora. */
+    /**
+     * El paso clave: SOLO una persona aprueba. Al aprobar, se envía a la distribuidora:
+     * - si usa el portal, el pedido le aparece allí para que lo confirme;
+     * - si no, responde la distribuidora simulada al instante (como hasta ahora).
+     */
     @Transactional
     public PedidoResponse aprobar(Long id) {
         Pedido pedido = buscar(id);
         pedido.aprobar();
-        String referencia = distribuidora.recibirPedido(pedido.getId(), pedido.getDistribuidora().getNombre());
-        pedido.marcarEnviado(referencia);
+        if (pedido.getDistribuidora().usaPortal()) {
+            pedido.esperarConfirmacionEnPortal();
+        } else {
+            String referencia = distribuidora.recibirPedido(pedido.getId(), pedido.getDistribuidora().getNombre());
+            pedido.marcarEnviado(referencia);
+        }
+        return aRespuesta(pedido);
+    }
+
+    /** La tienda confirma que ha llegado un pedido del portal: se da entrada a la mercancía. */
+    @Transactional
+    public PedidoResponse recibirEnTienda(Long id) {
+        Pedido pedido = buscar(id);
+        if (!pedido.isViaPortal()) {
+            throw new ReglaNegocioException("Este pedido es de la distribuidora simulada: llega solo");
+        }
+        recibir(pedido);
         return aRespuesta(pedido);
     }
 
@@ -106,7 +125,7 @@ public class PedidoService {
     @Scheduled(fixedDelayString = "${vencejo.distribuidora-simulada.revisar-cada-ms:3000}")
     public void procesarEntregas() {
         LocalDateTime limite = LocalDateTime.now().minus(distribuidora.tiempoDeEntrega());
-        for (Pedido enviado : repository.findByEstadoAndEnviadoEnBefore(EstadoPedido.ENVIADO, limite)) {
+        for (Pedido enviado : repository.findByEstadoAndViaPortalFalseAndEnviadoEnBefore(EstadoPedido.ENVIADO, limite)) {
             try {
                 transaccion.executeWithoutResult(estado -> recibir(enviado.getId()));
             } catch (RuntimeException e) {
@@ -115,11 +134,20 @@ public class PedidoService {
         }
     }
 
-    /** Llega la mercancía: una ENTRADA por línea (enlazada al pedido) y el stock sube. */
     void recibir(Long id) {
-        Pedido pedido = buscar(id);
+        recibir(buscar(id));
+    }
+
+    /**
+     * Llega la mercancía: una ENTRADA por línea (enlazada al pedido) y el stock sube.
+     * Las líneas que la distribuidora no pudo servir (cantidad 0) no generan entrada.
+     */
+    private void recibir(Pedido pedido) {
         pedido.marcarRecibido();
         for (LineaPedido linea : pedido.getLineas()) {
+            if (linea.getCantidad() == 0) {
+                continue;
+            }
             stockService.registrar(linea.getProducto().getId(), TipoMovimiento.ENTRADA, linea.getCantidad(),
                     "Pedido #" + pedido.getId() + " recibido (" + pedido.getReferenciaDistribuidora() + ")",
                     pedido.getId());
@@ -159,14 +187,17 @@ public class PedidoService {
             Producto prod = l.getProducto();
             int lote = lotes.getOrDefault(new ClaveOferta(distribuidoraId, prod.getId()), 1);
             return new LineaResponse(l.getId(), prod.getId(), prod.getSku(), prod.getNombre(), prod.getUnidad(),
-                    l.getCantidad(), lote, l.getPrecioUnitario(), l.getSubtotal(),
+                    l.getCantidad(), l.getCantidadSolicitada(), lote, l.getPrecioUnitario(), l.getSubtotal(),
                     prod.getStockActual(), prod.getStockMinimo(), prod.getStockObjetivo());
         }).toList();
-        LocalDateTime entregaPrevista = p.getEnviadoEn() == null ? null : p.getEnviadoEn().plus(distribuidora.tiempoDeEntrega());
         var d = p.getDistribuidora();
+        LocalDateTime entregaPrevista = p.getEnviadoEn() == null ? null
+                : p.isViaPortal() ? p.getEnviadoEn().plusDays(d.getDiasEntrega())
+                : p.getEnviadoEn().plus(distribuidora.tiempoDeEntrega());
         return new PedidoResponse(p.getId(), d.getId(), d.getNombre(), d.getDiasEntrega(), d.getPedidoMinimo(),
                 p.llegaAlPedidoMinimo(), p.getEstado(), p.getOrigen(), p.getExplicacionAgente(), p.getRedactadoPor(),
                 p.getReferenciaDistribuidora(), p.getTotal(), p.getCreadoEn(), p.getAprobadoEn(), p.getEnviadoEn(),
-                p.getRecibidoEn(), p.getRechazadoEn(), entregaPrevista, lineas);
+                p.getRecibidoEn(), p.getRechazadoEn(), entregaPrevista, p.isViaPortal(), p.getConfirmadoEn(),
+                p.getRechazadoPor(), p.getNotaDistribuidora(), lineas);
     }
 }

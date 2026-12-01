@@ -23,6 +23,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
+import jakarta.persistence.Version;
 
 /**
  * Un pedido a una distribuidora.
@@ -68,6 +69,28 @@ public class Pedido {
     private LocalDateTime recibidoEn;
     @Column(name = "rechazado_en")
     private LocalDateTime rechazadoEn;
+    @Column(name = "confirmado_en")
+    private LocalDateTime confirmadoEn;
+
+    /** true = este pedido se gestiona en el portal de la distribuidora; false = lo atiende la simulada. */
+    @Column(name = "via_portal")
+    private boolean viaPortal;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "rechazado_por")
+    private QuienRechaza rechazadoPor;
+
+    /** Lo que la distribuidora le cuenta a la tienda al confirmar, o el motivo si lo rechaza. */
+    @Column(name = "nota_distribuidora")
+    private String notaDistribuidora;
+
+    /**
+     * Bloqueo optimista: Hibernate suma 1 en cada cambio y comprueba que nadie lo cambió entretanto.
+     * Si la tienda y la distribuidora guardan el mismo pedido a la vez, el segundo recibe un error
+     * en vez de pisar al primero.
+     */
+    @Version
+    private long version;
 
     /** cascade + orphanRemoval: al guardar el pedido se guardan sus líneas, y si quitas una de la lista se borra. */
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -101,8 +124,7 @@ public class Pedido {
     /** Cambia la cantidad de una línea; con 0 la quita del pedido. */
     public void cambiarCantidad(Long lineaId, int cantidad) {
         exigirBorrador("editarlo");
-        LineaPedido linea = lineas.stream().filter(l -> l.getId().equals(lineaId)).findFirst()
-                .orElseThrow(() -> new ReglaNegocioException("La línea " + lineaId + " no es de este pedido"));
+        LineaPedido linea = buscarLinea(lineaId);
         if (cantidad == 0) {
             lineas.remove(linea);
         } else {
@@ -125,12 +147,60 @@ public class Pedido {
         aprobadoEn = LocalDateTime.now();
     }
 
-    public void marcarEnviado(String referencia) {
+    /** Al aprobarlo, el pedido queda esperando a que la distribuidora lo confirme en su portal. */
+    public void esperarConfirmacionEnPortal() {
         if (estado != EstadoPedido.APROBADO) {
+            throw new ReglaNegocioException("Solo se envían al portal pedidos aprobados");
+        }
+        viaPortal = true;
+    }
+
+    /** Distribuidora simulada: acepta el pedido al instante y lo pone en camino. */
+    public void marcarEnviado(String referencia) {
+        if (estado != EstadoPedido.APROBADO || viaPortal) {
             throw new ReglaNegocioException("Solo se envían pedidos aprobados");
         }
         estado = EstadoPedido.ENVIADO;
         referenciaDistribuidora = referencia;
+        enviadoEn = LocalDateTime.now();
+    }
+
+    // ---- Lo que hace la distribuidora desde su portal --------------------------------------------------
+
+    /**
+     * La distribuidora sirve otra cantidad de una línea (solo menos o igual que lo pedido; 0 = no tiene).
+     * Se guarda lo que pidió la tienda para que vea la diferencia.
+     */
+    public void ajustarCantidadServida(Long lineaId, int cantidad) {
+        exigirPendienteDeConfirmar();
+        buscarLinea(lineaId).ajustarServida(cantidad);
+        recalcularTotal();
+    }
+
+    public void confirmarPorDistribuidora(String referencia, String nota) {
+        exigirPendienteDeConfirmar();
+        if (lineas.stream().allMatch(l -> l.getCantidad() == 0)) {
+            throw new ReglaNegocioException("Si no puedes servir ningún producto, pulsa «No puedo servirlo»");
+        }
+        estado = EstadoPedido.CONFIRMADO;
+        referenciaDistribuidora = referencia;
+        notaDistribuidora = nota;
+        confirmadoEn = LocalDateTime.now();
+    }
+
+    public void rechazarPorDistribuidora(String motivo) {
+        exigirPendienteDeConfirmar();
+        estado = EstadoPedido.RECHAZADO;
+        rechazadoPor = QuienRechaza.DISTRIBUIDORA;
+        notaDistribuidora = motivo;
+        rechazadoEn = LocalDateTime.now();
+    }
+
+    public void marcarEnviadoPorDistribuidora() {
+        if (!viaPortal || estado != EstadoPedido.CONFIRMADO) {
+            throw new ReglaNegocioException("Primero hay que confirmar el pedido; después se marca como enviado");
+        }
+        estado = EstadoPedido.ENVIADO;
         enviadoEn = LocalDateTime.now();
     }
 
@@ -142,9 +212,11 @@ public class Pedido {
         recibidoEn = LocalDateTime.now();
     }
 
+    /** La tienda descarta un borrador del agente. */
     public void rechazar() {
         exigirBorrador("rechazarlo");
         estado = EstadoPedido.RECHAZADO;
+        rechazadoPor = QuienRechaza.TIENDA;
         rechazadoEn = LocalDateTime.now();
     }
 
@@ -155,6 +227,18 @@ public class Pedido {
 
     private void recalcularTotal() {
         total = lineas.stream().map(LineaPedido::getSubtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private void exigirPendienteDeConfirmar() {
+        if (!viaPortal || estado != EstadoPedido.APROBADO) {
+            throw new ReglaNegocioException("Este pedido ya está " + estado.name().toLowerCase()
+                    + ": ya no se puede confirmar, cambiar ni rechazar");
+        }
+    }
+
+    private LineaPedido buscarLinea(Long lineaId) {
+        return lineas.stream().filter(l -> l.getId().equals(lineaId)).findFirst()
+                .orElseThrow(() -> new ReglaNegocioException("La línea " + lineaId + " no es de este pedido"));
     }
 
     private void exigirBorrador(String accion) {
@@ -177,5 +261,9 @@ public class Pedido {
     public LocalDateTime getEnviadoEn() { return enviadoEn; }
     public LocalDateTime getRecibidoEn() { return recibidoEn; }
     public LocalDateTime getRechazadoEn() { return rechazadoEn; }
+    public LocalDateTime getConfirmadoEn() { return confirmadoEn; }
+    public boolean isViaPortal() { return viaPortal; }
+    public QuienRechaza getRechazadoPor() { return rechazadoPor; }
+    public String getNotaDistribuidora() { return notaDistribuidora; }
     public List<LineaPedido> getLineas() { return Collections.unmodifiableList(lineas); }
 }
