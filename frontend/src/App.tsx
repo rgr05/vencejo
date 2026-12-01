@@ -38,7 +38,7 @@ const enMas = secciones.filter((s) => !enBarra.includes(s.ruta))
 export default function App() {
   const { tienda } = useTienda()
   const { pathname } = useLocation()
-  const enBienvenida = pathname === '/bienvenida'
+  const enBienvenida = pathname.replace(/\/$/, '') === '/bienvenida' // con o sin barra final (/app/bienvenida/)
 
   // Tienda recién creada y sin productos: lo primero es el asistente de bienvenida.
   const debeEmpezar = tienda && !tienda.datos.onboardingCompletado && tienda.progreso.productos === 0

@@ -1,4 +1,5 @@
-import { useId, useState, type ChangeEvent } from 'react'
+import { useId, useState, type ChangeEvent, type CSSProperties } from 'react'
+import { Camera } from 'lucide-react'
 import { interpretarAlbaran, leerTextoDeFoto, lineasACsv, MAX_BYTES_IMAGEN, TIPOS_IMAGEN, type LineaAlbaran } from '../../albaran'
 
 /**
@@ -54,10 +55,20 @@ export default function FotoAlbaran({ onListo }: { onListo: (csv: string) => voi
       </p>
 
       <label htmlFor={idFoto} className={`boton-grande ${progreso ? 'deshabilitado' : ''}`}>
-        <span aria-hidden="true">📷</span> {lineas ? 'Hacer otra foto' : 'Hacer foto o elegir imagen'}
+        <Camera aria-hidden="true" size={22} /> {lineas ? 'Hacer otra foto' : 'Hacer foto o elegir imagen'}
       </label>
       <input id={idFoto} className="solo-lectores" type="file" accept={TIPOS_IMAGEN.join(',')} capture="environment"
         onChange={leer} disabled={!!progreso} />
+
+      {progreso && vistaPrevia && (
+        // Mientras se lee, la foto se va «revelando» de arriba abajo al ritmo del progreso: el cliente ve que
+        // algo está pasando con SU albarán. Es decorativa (el progreso real se anuncia en texto justo debajo).
+        <div className="foto-leyendo" aria-hidden="true" style={{ '--avance': `${progreso.porcentaje}%` } as CSSProperties}>
+          <img src={vistaPrevia} alt="" className="foto-velada" />
+          <img src={vistaPrevia} alt="" className="foto-nitida" />
+          <span className="foto-linea" />
+        </div>
+      )}
 
       <div aria-live="polite" className="estado-ocr">
         {progreso && (
