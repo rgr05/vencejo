@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Base64;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +32,13 @@ import jakarta.servlet.http.HttpServletResponse;
  *    Así un script no puede llenar la base de datos gratuita de Neon ni tumbar el servidor.
  *    Las más caras (agente y simulación) tienen un límite más bajo. Leer (GET) no tiene límite.
  *
+ * 3. PORTAL DE DISTRIBUIDORAS. Las distribuidoras no conocen la contraseña de la demo: entran con su
+ *    enlace secreto, que comprueba el propio portal. Por eso la página /portal, su API (/api/portal...)
+ *    y los archivos que necesita para dibujarse (/assets/..., el icono) no piden la contraseña.
+ *    El JavaScript y el CSS no son secretos (el código está en GitHub); los DATOS siguen protegidos.
+ *    Las rutas libres se comprueban con una expresión estricta: nada de "..", ";" ni "%" que pueda
+ *    disfrazar /api/portal/../pedidos. Y la API del portal tiene su propio límite, también en lecturas.
+ *
  * /api/salud queda siempre libre: Render la usa para saber si la app está viva.
  */
 @Component
@@ -42,20 +50,27 @@ public class ProteccionDemoFilter extends OncePerRequestFilter {
     static final String RUTA_SALUD = "/api/salud";
     /** Ninguna petición de esta API necesita más de 64 KB: lo demás se rechaza sin leerlo. */
     static final long MAX_CUERPO_BYTES = 64 * 1024;
+    /** Rutas que no piden la contraseña de la demo (ver punto 3). Solo letras, números, "_", "-" y ".". */
+    static final Pattern RUTAS_SIN_CONTRASENA = Pattern.compile(
+            "/portal|/api/portal(/[A-Za-z0-9_-]+)*|/assets/[A-Za-z0-9][A-Za-z0-9._-]*|/favicon\\.(svg|ico)");
+    private static final Pattern API_PORTAL = Pattern.compile("/api/portal(/.*)?");
     private static final Set<String> RUTAS_CARAS = Set.of("/api/agente/ejecutar", "/api/simulacion/dia-de-ventas");
 
     private final byte[] credencialEsperada; // null = sin contraseña
     private final LimitadorPeticiones escrituras;
     private final LimitadorPeticiones caras;
+    private final LimitadorPeticiones portal;
 
     public ProteccionDemoFilter(@Value("${vencejo.demo.usuario:}") String usuario,
                                 @Value("${vencejo.demo.clave:}") String clave,
                                 @Value("${vencejo.demo.escrituras-por-minuto:60}") int escriturasPorMinuto,
-                                @Value("${vencejo.demo.acciones-caras-por-minuto:6}") int carasPorMinuto) {
+                                @Value("${vencejo.demo.acciones-caras-por-minuto:6}") int carasPorMinuto,
+                                @Value("${vencejo.demo.portal-por-minuto:120}") int portalPorMinuto) {
         boolean conClave = !usuario.isBlank() && !clave.isBlank();
         this.credencialEsperada = conClave ? (usuario + ":" + clave).getBytes(StandardCharsets.UTF_8) : null;
         this.escrituras = new LimitadorPeticiones(escriturasPorMinuto, escriturasPorMinuto * 10);
         this.caras = new LimitadorPeticiones(carasPorMinuto, carasPorMinuto * 10);
+        this.portal = new LimitadorPeticiones(portalPorMinuto, portalPorMinuto * 10);
         log.info("Protección de la demo: contraseña {}, {} cambios/min por IP, {} acciones caras/min por IP",
                 conClave ? "ACTIVADA" : "desactivada (define DEMO_USUARIO y DEMO_CLAVE para activarla)",
                 escriturasPorMinuto, carasPorMinuto);
@@ -69,7 +84,17 @@ public class ProteccionDemoFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        if (credencialEsperada != null && !credencialCorrecta(request.getHeader("Authorization"))) {
+        boolean esApiPortal = API_PORTAL.matcher(ruta).matches();
+        if (esApiPortal) {
+            // Lo que devuelve el portal no debe quedarse en la caché del navegador ni de ningún proxy
+            response.setHeader("Cache-Control", "no-store");
+            if (!portal.permitir(ipDelCliente(request))) {
+                demasiadas(request, response, ruta);
+                return;
+            }
+        }
+        if (credencialEsperada != null && !RUTAS_SIN_CONTRASENA.matcher(ruta).matches()
+                && !credencialCorrecta(request.getHeader("Authorization"))) {
             response.setHeader("WWW-Authenticate", "Basic realm=\"Vencejo\", charset=\"UTF-8\"");
             responder(response, HttpServletResponse.SC_UNAUTHORIZED, "Hace falta usuario y contraseña para usar la demo.");
             return;
@@ -83,13 +108,18 @@ public class ProteccionDemoFilter extends OncePerRequestFilter {
             boolean permitido = RUTAS_CARAS.contains(ruta) ? caras.permitir(ip) && escrituras.permitir(ip)
                                                            : escrituras.permitir(ip);
             if (!permitido) {
-                log.warn("Límite de peticiones superado: {} {} desde {}", request.getMethod(), ruta, ip);
-                response.setHeader("Retry-After", "60");
-                responder(response, 429, "Demasiadas acciones seguidas. Espera un minuto y vuelve a intentarlo.");
+                demasiadas(request, response, ruta);
                 return;
             }
         }
         chain.doFilter(request, response);
+    }
+
+    private static void demasiadas(HttpServletRequest request, HttpServletResponse response, String ruta)
+            throws IOException {
+        log.warn("Límite de peticiones superado: {} {} desde {}", request.getMethod(), ruta, ipDelCliente(request));
+        response.setHeader("Retry-After", "60");
+        responder(response, 429, "Demasiadas acciones seguidas. Espera un minuto y vuelve a intentarlo.");
     }
 
     private static boolean esLectura(String metodo) {

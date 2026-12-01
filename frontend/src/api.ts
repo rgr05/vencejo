@@ -60,6 +60,20 @@ export interface Distribuidora {
   pedidoMinimo: number
   diasEntrega: number
   productosEnCatalogo: number
+  /** true = recibe los pedidos en su portal; false = responde la distribuidora simulada */
+  usaPortal: boolean
+  portalEnlaceCreadoEn: string | null
+}
+
+/** El enlace secreto del portal: llega UNA sola vez, al crearlo. */
+export interface EnlacePortal {
+  secreto: string
+  creadoEn: string
+}
+
+/** La dirección completa que se le pasa a la distribuidora. El secreto va tras "#": nunca llega al servidor. */
+export function urlDelPortal(secreto: string): string {
+  return `${window.location.origin}/portal#${secreto}`
 }
 
 export interface ResultadoSimulacion {
@@ -67,7 +81,7 @@ export interface ResultadoSimulacion {
   nuevosAvisos: Aviso[]
 }
 
-export type EstadoPedido = 'BORRADOR' | 'APROBADO' | 'ENVIADO' | 'RECIBIDO' | 'RECHAZADO'
+export type EstadoPedido = 'BORRADOR' | 'APROBADO' | 'CONFIRMADO' | 'ENVIADO' | 'RECIBIDO' | 'RECHAZADO'
 
 export interface LineaPedido {
   id: number
@@ -76,6 +90,8 @@ export interface LineaPedido {
   nombre: string
   unidad: string
   cantidad: number
+  /** Lo que pidió la tienda, solo si la distribuidora sirve otra cantidad */
+  cantidadSolicitada: number | null
   unidadesPorLote: number
   precioUnitario: number
   subtotal: number
@@ -103,6 +119,11 @@ export interface Pedido {
   recibidoEn: string | null
   rechazadoEn: string | null
   entregaPrevista: string | null
+  /** true = la distribuidora lo gestiona en su portal */
+  viaPortal: boolean
+  confirmadoEn: string | null
+  rechazadoPor: 'TIENDA' | 'DISTRIBUIDORA' | null
+  notaDistribuidora: string | null
   lineas: LineaPedido[]
 }
 
@@ -181,6 +202,7 @@ async function pedir<T>(url: string, opciones?: RequestInit): Promise<T> {
     const cuerpo = await respuesta.json().catch(() => null)
     throw new ErrorApi(cuerpo?.mensaje ?? `Error ${respuesta.status}`, respuesta.status)
   }
+  if (respuesta.status === 204) return undefined as T
   return respuesta.json() as Promise<T>
 }
 
@@ -230,6 +252,14 @@ export const api = {
     pedir<Pedido>(`/api/pedidos/${id}/lineas`, { method: 'PUT', body: JSON.stringify({ cambios }) }),
 
   aprobarPedido: (id: number) => pedir<Pedido>(`/api/pedidos/${id}/aprobar`, { method: 'POST' }),
+
+  recibirPedido: (id: number) => pedir<Pedido>(`/api/pedidos/${id}/recibir`, { method: 'POST' }),
+
+  crearEnlacePortal: (distribuidoraId: number) =>
+    pedir<EnlacePortal>(`/api/distribuidoras/${distribuidoraId}/portal`, { method: 'POST' }),
+
+  quitarPortal: (distribuidoraId: number) =>
+    pedir<void>(`/api/distribuidoras/${distribuidoraId}/portal`, { method: 'DELETE' }),
 
   rechazarPedido: (id: number) => pedir<Pedido>(`/api/pedidos/${id}/rechazar`, { method: 'POST' }),
 

@@ -33,6 +33,10 @@ public class LineaPedido {
 
     private int cantidad;
 
+    /** Lo que pidió la tienda, si la distribuidora decidió servir otra cantidad. null = se sirve todo. */
+    @Column(name = "cantidad_solicitada")
+    private Integer cantidadSolicitada;
+
     /** Se copia el precio del catálogo al crear la línea: si mañana sube, este pedido no cambia. */
     @Column(name = "precio_unitario")
     private BigDecimal precioUnitario;
@@ -58,6 +62,17 @@ public class LineaPedido {
         this.cantidad = nuevaCantidad;
     }
 
+    /** La distribuidora sirve "cantidad" de lo pedido: entre 0 (no le queda) y lo que pidió la tienda. */
+    void ajustarServida(int servida) {
+        int pedida = cantidadSolicitada != null ? cantidadSolicitada : cantidad;
+        if (servida < 0 || servida > pedida) {
+            throw new IllegalArgumentException("De " + producto.getNombre() + " se pidieron " + pedida
+                    + ": puedes servir entre 0 y " + pedida);
+        }
+        this.cantidadSolicitada = servida == pedida ? null : pedida;
+        this.cantidad = servida;
+    }
+
     public BigDecimal getSubtotal() {
         return precioUnitario.multiply(BigDecimal.valueOf(cantidad));
     }
@@ -67,4 +82,5 @@ public class LineaPedido {
     public Producto getProducto() { return producto; }
     public int getCantidad() { return cantidad; }
     public BigDecimal getPrecioUnitario() { return precioUnitario; }
+    public Integer getCantidadSolicitada() { return cantidadSolicitada; }
 }
