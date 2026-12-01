@@ -24,6 +24,9 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
      * Lee el producto bloqueando su fila hasta que termine la transacción (SELECT ... FOR UPDATE).
      * Así, si dos ventas del mismo producto llegan a la vez, la segunda espera a la primera
      * y nunca se pierde una resta de stock.
+     *
+     * OJO: si el producto ya estaba cargado en la transacción, devuelve esa copia sin releerla.
+     * Para cambiar stock no lo uses: StockService.registrar relee la fila con refresh bajo bloqueo.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Producto p where p.id = :id")
