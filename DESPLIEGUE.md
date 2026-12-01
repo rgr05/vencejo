@@ -85,6 +85,29 @@ ventas», aprueba un pedido y a los 20 segundos el stock sube.
 Render lo detecta solo y vuelve a publicar (Auto-Deploy). Si alguna vez no lo hace: **Manual Deploy** →
 **Deploy latest commit**.
 
+## Proteger la demo (opcional)
+
+Cualquiera con el enlace puede usar la demo. Para que no se pueda abusar de ella, la app ya trae de serie:
+
+- **Límite de acciones:** cada visitante puede hacer 60 cambios por minuto (crear, vender, aprobar...) y
+  6 «acciones caras» por minuto (simular ventas o despertar al agente). Si se pasa, ve el mensaje «Demasiadas
+  acciones seguidas» y a los 60 segundos puede seguir. Leer no tiene límite.
+- **Tope de 1.000 productos**, para que nadie llene la base de datos gratuita de Neon.
+- **Cabeceras de seguridad** (CSP, anti-iframe, HSTS...) y errores sin detalles internos.
+
+Si quieres que **solo entre quien tenga la contraseña** (por ejemplo, para enseñarla a un cliente), añade
+en Render → **Environment** estas dos variables. El navegador pedirá usuario y contraseña al abrir la web:
+
+| Variable | Ejemplo |
+| --- | --- |
+| `DEMO_USUARIO` | `demo` |
+| `DEMO_CLAVE` | una contraseña larga que no uses en otro sitio |
+
+Para volver a abrirla, borra las dos variables. Los límites también se pueden cambiar con
+`LIMITE_ESCRITURAS`, `LIMITE_ACCIONES_CARAS` y `MAX_PRODUCTOS`.
+
+Render comprueba que la app está viva llamando a `/api/salud`, que responde sin tocar la base de datos.
+
 ## Volver a los datos de ejemplo
 
 Cuando la demo se haya llenado de ventas y pedidos de las pruebas:
@@ -107,6 +130,7 @@ Cuando la demo se haya llenado de ventas y pedidos de las pruebas:
 | `Connection refused` o `UnknownHostException` | `DB_URL` mal copiada: revisa que empieza por `jdbc:postgresql://` y no incluye usuario ni contraseña. |
 | `password authentication failed` | `DB_USER` o `DB_PASSWORD` mal copiados (cuidado con espacios al pegar). |
 | `Ran out of memory (used over 512MB)` | Raro con la configuración del Dockerfile. Avísame y lo ajustamos. |
+| Un mensaje «Demasiadas acciones seguidas» | Es el límite anti-abusos: espera un minuto. Ver «Proteger la demo». |
 | La web abre pero las pantallas salen vacías | Abre `https://tu-direccion/api/panel`: si da error, el problema está en la base de datos. |
 
 En Render puedes cambiar las variables en **Environment**; al guardar, el servicio se reinicia solo.

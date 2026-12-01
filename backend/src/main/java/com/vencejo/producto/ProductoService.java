@@ -3,6 +3,7 @@ package com.vencejo.producto;
 import java.util.List;
 import java.util.Locale;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,10 +19,13 @@ public class ProductoService {
 
     private final ProductoRepository repository;
     private final StockService stockService;
+    private final long maxProductos;
 
-    public ProductoService(ProductoRepository repository, StockService stockService) {
+    public ProductoService(ProductoRepository repository, StockService stockService,
+                           @Value("${vencejo.demo.max-productos:1000}") long maxProductos) {
         this.repository = repository;
         this.stockService = stockService;
+        this.maxProductos = maxProductos;
     }
 
     @Transactional(readOnly = true)
@@ -43,6 +47,9 @@ public class ProductoService {
 
     @Transactional
     public Producto crear(CrearProductoRequest req) {
+        if (repository.count() >= maxProductos) {
+            throw new ReglaNegocioException("La demo admite como máximo " + maxProductos + " productos");
+        }
         String sku = req.sku().trim().toUpperCase(Locale.ROOT);
         if (repository.existsBySku(sku)) {
             throw new ReglaNegocioException("Ya existe un producto con el SKU " + sku);

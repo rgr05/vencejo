@@ -1,14 +1,18 @@
 package com.vencejo.comun;
 
-import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * Convierte las excepciones en respuestas JSON con un mensaje legible,
@@ -16,6 +20,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  */
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     public record ErrorApi(String mensaje) {}
 
@@ -44,7 +50,39 @@ public class ApiExceptionHandler {
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> argumento(IllegalArgumentException e) {
-        return ResponseEntity.badRequest().body(Map.of("mensaje", e.getMessage()));
+    public ResponseEntity<ErrorApi> argumento(IllegalArgumentException e) {
+        return ResponseEntity.badRequest().body(new ErrorApi(e.getMessage()));
+    }
+
+    /** JSON mal formado o con un valor imposible (p. ej. un tipo de movimiento que no existe). */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorApi> jsonIlegible(HttpMessageNotReadableException e) {
+        return ResponseEntity.badRequest().body(new ErrorApi("Los datos enviados no tienen el formato esperado"));
+    }
+
+    /** Un parámetro de la URL con un tipo incorrecto, p. ej. /api/pedidos/abc. */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorApi> parametroIncorrecto(MethodArgumentTypeMismatchException e) {
+        return ResponseEntity.badRequest().body(new ErrorApi("El parámetro «" + e.getName() + "» no es válido"));
+    }
+
+    /** Una URL que no existe: 404 normal, sin ensuciar el log. */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorApi> rutaInexistente(NoResourceFoundException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorApi("No existe esa dirección"));
+    }
+
+    /**
+     * Cualquier otro fallo: se apunta en el log con todo detalle, pero al usuario solo le llega un mensaje
+     * genérico. Así no se filtran nombres de tablas, consultas SQL ni rutas internas del servidor.
+     */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorApi> inesperado(Exception e) throws Exception {
+        if (e instanceof org.springframework.web.ErrorResponse) {
+            throw e; // errores HTTP "normales" de Spring (405, 415...): que los gestione Spring como siempre
+        }
+        log.error("Error inesperado", e);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new ErrorApi("Algo ha fallado en el servidor. Inténtalo de nuevo en un momento."));
     }
 }
