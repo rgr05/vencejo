@@ -1,5 +1,7 @@
 package com.vencejo.movimiento;
 
+import static com.vencejo.producto.ProductoDtos.MAX_STOCK;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -14,6 +16,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -22,7 +26,8 @@ import jakarta.validation.constraints.Size;
 public class MovimientoController {
 
     public record MovimientoRequest(@NotNull Long productoId, @NotNull TipoMovimiento tipo,
-                                    int cantidad, @Size(max = 160) String motivo) {}
+                                    @Min(-MAX_STOCK) @Max(MAX_STOCK) int cantidad,
+                                    @Size(max = 160) String motivo) {}
 
     public record MovimientoResponse(Long id, Long productoId, String productoNombre, String sku,
                                      TipoMovimiento tipo, int cantidad, String motivo, LocalDateTime creadoEn) {

@@ -46,7 +46,12 @@ public class StockService {
                 .orElseThrow(() -> new NoEncontradoException("No existe el producto " + productoId));
 
         int variacion = calcularVariacion(tipo, cantidad);
-        int nuevoStock = producto.getStockActual() + variacion;
+        int nuevoStock;
+        try {
+            nuevoStock = Math.addExact(producto.getStockActual(), variacion); // falla si el número no cabe en un int
+        } catch (ArithmeticException e) {
+            throw new ReglaNegocioException("La cantidad es demasiado grande para el stock de " + producto.getNombre());
+        }
         if (nuevoStock < 0) {
             throw new ReglaNegocioException("Stock insuficiente de " + producto.getNombre()
                     + ": hay " + producto.getStockActual() + " y se intentan restar " + (-variacion));

@@ -9,7 +9,7 @@ services:
     region: frankfurt
     branch: main
     dockerfilePath: ./Dockerfile
-    healthCheckPath: /api/panel
+    healthCheckPath: /api/salud
     envVars:
       - key: DB_URL
         sync: false
