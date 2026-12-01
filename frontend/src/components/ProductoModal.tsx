@@ -109,18 +109,18 @@ export default function ProductoModal({ producto, codigoInicial, onCerrar, onGua
           {!producto && (
             <label>
               Stock inicial
-              <input type="number" min={0} value={form.stockInicial}
+              <input type="number" inputMode="numeric" min={0} value={form.stockInicial}
                 onChange={(e) => cambiar('stockInicial', Number(e.target.value))} />
             </label>
           )}
           <label>
             Mínimo (aviso)
-            <input type="number" min={0} value={form.stockMinimo}
+            <input type="number" inputMode="numeric" min={0} value={form.stockMinimo}
               onChange={(e) => cambiar('stockMinimo', Number(e.target.value))} />
           </label>
           <label>
             Objetivo (reponer hasta)
-            <input type="number" min={0} value={form.stockObjetivo}
+            <input type="number" inputMode="numeric" min={0} value={form.stockObjetivo}
               onChange={(e) => cambiar('stockObjetivo', Number(e.target.value))} />
           </label>
         </div>

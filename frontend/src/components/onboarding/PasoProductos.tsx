@@ -328,7 +328,7 @@ function AltaRapida({ onCreado }: { onCreado: () => void }) {
         </label>
         <label>
           ¿Cuántos tienes?
-          <input type="number" min={0} value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} placeholder="0" />
+          <input type="number" inputMode="numeric" min={0} value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} placeholder="0" />
         </label>
         <button type="submit" disabled={ocupado || !form.nombre.trim()}>Añadir</button>
       </div>

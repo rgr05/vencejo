@@ -151,7 +151,7 @@ export default function PasoDistribuidoras({ onAnterior, onSiguiente }: Props) {
                             aria-label={`Precio de ${p.nombre}`} onChange={(e) => cambiar(p, 'precio', e.target.value)} />
                         </td>
                         <td className="num" data-l="Lote">
-                          <input className="input-cantidad" type="number" min={1} value={a.lote}
+                          <input className="input-cantidad" type="number" inputMode="numeric" min={1} value={a.lote}
                             aria-label={`Lote de ${p.nombre}`} onChange={(e) => cambiar(p, 'lote', e.target.value)} />
                         </td>
                       </tr>
@@ -236,11 +236,11 @@ function NuevaDistribuidoraForm({ onCreada, primera }: { onCreada: () => void; p
       <div className="fila-2">
         <label>
           Pedido mínimo (€)
-          <input type="number" min={0} step="0.01" value={form.pedidoMinimo} onChange={(e) => setForm({ ...form, pedidoMinimo: Number(e.target.value) })} />
+          <input type="number" inputMode="decimal" min={0} step="0.01" value={form.pedidoMinimo} onChange={(e) => setForm({ ...form, pedidoMinimo: Number(e.target.value) })} />
         </label>
         <label>
           Tarda en entregar (días)
-          <input type="number" min={0} max={60} value={form.diasEntrega} onChange={(e) => setForm({ ...form, diasEntrega: Number(e.target.value) })} />
+          <input type="number" inputMode="numeric" min={0} max={60} value={form.diasEntrega} onChange={(e) => setForm({ ...form, diasEntrega: Number(e.target.value) })} />
         </label>
       </div>
       {error && <p className="error" role="alert">{error}</p>}

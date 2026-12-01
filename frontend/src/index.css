@@ -22,6 +22,9 @@
   --agotado: #a93226;
   --atardecer-texto: #b4461c; /* terracota para TEXTO: el de marca no llega a 4,5:1 sobre crema */
   --radio: 10px;
+  /* Movimiento: curvas con salida rápida y duraciones cortas (la interfaz responde al instante) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-rapida: 160ms;
   --fuente-titulos: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
   font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-feature-settings: 'tnum' 1, 'cv11' 1;
@@ -47,7 +50,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px
 
 * { box-sizing: border-box; }
 body { margin: 0; }
-h1 { font-family: var(--fuente-titulos); font-size: 1.75rem; font-weight: 800; letter-spacing: -.01em; margin: 0; }
+h1 { font-family: var(--fuente-titulos); font-size: 1.75rem; font-weight: 800; letter-spacing: -.02em; margin: 0; }
 h2 { font-family: var(--fuente-titulos); font-size: 1.1rem; font-weight: 700; margin: 0 0 12px; }
 a { color: var(--primario); }
 
@@ -74,6 +77,11 @@ button {
 }
 button:hover:not(:disabled) { background: var(--primario-oscuro); }
 button:disabled { opacity: .6; cursor: default; }
+/* Al pulsar, el botón «se hunde» un poco: el cliente nota que le ha hecho caso (sin mover nada alrededor) */
+button, .boton-grande, .boton-enlace, .kpi {
+  transition: transform var(--dur-rapida) var(--ease-out), background-color var(--dur-rapida) ease, box-shadow var(--dur-rapida) ease;
+}
+button:active:not(:disabled), .boton-grande:active, .boton-enlace:active { transform: scale(.97); }
 .boton-secundario { background: var(--superficie); color: var(--primario); border-color: var(--borde); padding: 5px 10px; }
 .boton-secundario:hover:not(:disabled) { background: var(--tinte); }
 .boton-icono { background: none; border: none; color: var(--texto-suave); font-size: 1.3rem; padding: 0 6px; line-height: 1; }
@@ -87,7 +95,11 @@ button:disabled { opacity: .6; cursor: default; }
   background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio);
   padding: 16px; text-decoration: none; color: var(--texto); display: flex; flex-direction: column; gap: 4px;
 }
-.kpi:hover { border-color: var(--primario); box-shadow: 0 4px 14px rgba(22, 35, 63, .08); }
+/* En táctil, :hover se queda «pegado» tras tocar: el realce solo con ratón */
+@media (hover: hover) and (pointer: fine) {
+  .kpi:hover { border-color: var(--primario); box-shadow: 0 4px 14px rgba(22, 35, 63, .08); }
+}
+.kpi:active { transform: scale(.98); }
 .kpi-valor { font-family: var(--fuente-titulos); font-size: 2.2rem; font-weight: 800; line-height: 1.1; }
 .kpi-texto { color: var(--texto-suave); }
 .kpi-alerta .kpi-valor { color: var(--agotado); }
@@ -141,7 +153,7 @@ input:focus, select:focus { outline: 2px solid var(--cielo); border-color: var(-
 .fila-2 { grid-template-columns: 1fr 1fr; }
 .fila-3 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .acciones { display: flex; gap: 8px; justify-content: flex-end; }
-.nota { color: var(--texto-suave); font-size: .85rem; margin: 8px 0 0; }
+.nota { color: var(--texto-suave); font-size: .85rem; margin: 8px 0 0; max-width: 70ch; }
 .error { color: var(--agotado); background: #fcf0ee; padding: 8px 12px; border-radius: var(--radio); margin: 0; }
 .vacio, .cargando { color: var(--texto-suave); }
 
@@ -354,6 +366,10 @@ section > h2 { margin: 8px 0 12px; }
 .barra-mes { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; }
 .barra-mes-relleno { background: var(--primario); border-radius: 2px 2px 0 0; opacity: .85; }
 .barra-mes-etiqueta { font-size: .7rem; color: var(--texto-suave); text-align: center; line-height: 1.4; }
+/* El mes que manda en la previsión: terracota (contraste 3,2:1 con el blanco, suficiente para un gráfico) */
+.barra-mes-clave .barra-mes-relleno { background: var(--atardecer); opacity: 1; }
+.barra-mes-clave .barra-mes-etiqueta { color: var(--atardecer-texto); font-weight: 700; }
+.leyenda-clave { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--atardecer); vertical-align: -1px; }
 
 .plegable summary { cursor: pointer; font-weight: 600; min-height: 32px; display: list-item; }
 .lista-simple { list-style: none; padding: 0; margin: 12px 0 0; }
