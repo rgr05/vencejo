@@ -24,14 +24,14 @@ class ProteccionDemoFilterTest {
 
     @Test
     void sinClaveConfiguradaLaDemoEstaAbierta() throws Exception {
-        var filtro = new ProteccionDemoFilter("", "", 60, 6);
+        var filtro = new ProteccionDemoFilter("", "", 60, 6, 120);
 
         assertThat(pasar(filtro, new MockHttpServletRequest("GET", "/api/panel")).getStatus()).isEqualTo(200);
     }
 
     @Test
     void conClavePideUsuarioYContrasenaSalvoEnLaComprobacionDeSalud() throws Exception {
-        var filtro = new ProteccionDemoFilter("raul", "secreta", 60, 6);
+        var filtro = new ProteccionDemoFilter("raul", "secreta", 60, 6, 120);
 
         MockHttpServletResponse sinCredencial = pasar(filtro, new MockHttpServletRequest("GET", "/"));
         assertThat(sinCredencial.getStatus()).isEqualTo(401);
@@ -50,7 +50,7 @@ class ProteccionDemoFilterTest {
 
     @Test
     void limitaLasAccionesCarasPorIp() throws Exception {
-        var filtro = new ProteccionDemoFilter("", "", 60, 2);
+        var filtro = new ProteccionDemoFilter("", "", 60, 2, 120);
 
         for (int i = 0; i < 2; i++) {
             assertThat(pasar(filtro, new MockHttpServletRequest("POST", "/api/agente/ejecutar")).getStatus()).isEqualTo(200);
@@ -64,7 +64,7 @@ class ProteccionDemoFilterTest {
 
     @Test
     void rechazaCuerposDemasiadoGrandes() throws Exception {
-        var filtro = new ProteccionDemoFilter("", "", 60, 6);
+        var filtro = new ProteccionDemoFilter("", "", 60, 6, 120);
         var enorme = new MockHttpServletRequest("POST", "/api/productos");
         enorme.setContent(new byte[(int) ProteccionDemoFilter.MAX_CUERPO_BYTES + 1]);
 
@@ -79,5 +79,35 @@ class ProteccionDemoFilterTest {
 
         peticion.addHeader("True-Client-IP", "198.51.100.4");
         assertThat(ProteccionDemoFilter.ipDelCliente(peticion)).isEqualTo("198.51.100.4");
+    }
+
+    @Test
+    void elPortalNoPideLaContrasenaDeLaDemoPeroElRestoSi() throws Exception {
+        var filtro = new ProteccionDemoFilter("raul", "secreta", 60, 6, 120);
+
+        for (String libre : new String[] {"/portal", "/api/portal", "/api/portal/pedidos/7/confirmar",
+                                          "/assets/index-AbC123.js", "/favicon.svg"}) {
+            assertThat(pasar(filtro, new MockHttpServletRequest("GET", libre)).getStatus()).as(libre).isEqualTo(200);
+        }
+        // Trucos para colarse en la API de la tienda a través de una ruta "libre": todos piden contraseña
+        for (String truco : new String[] {"/api/portal/../pedidos", "/api/portal/%2e%2e/pedidos",
+                                          "/api/portal;x=1/../pedidos", "/assets/../api/panel", "/portalx",
+                                          "/api/portalx", "/assets/", "/api/pedidos"}) {
+            assertThat(pasar(filtro, new MockHttpServletRequest("GET", truco)).getStatus()).as(truco).isEqualTo(401);
+        }
+    }
+
+    @Test
+    void laApiDelPortalTieneSuPropioLimiteTambienAlLeerYNoSeGuardaEnCache() throws Exception {
+        var filtro = new ProteccionDemoFilter("", "", 60, 6, 3);
+
+        for (int i = 0; i < 3; i++) {
+            MockHttpServletResponse ok = pasar(filtro, new MockHttpServletRequest("GET", "/api/portal"));
+            assertThat(ok.getStatus()).isEqualTo(200);
+            assertThat(ok.getHeader("Cache-Control")).isEqualTo("no-store");
+        }
+        assertThat(pasar(filtro, new MockHttpServletRequest("GET", "/api/portal")).getStatus()).isEqualTo(429);
+        // La tienda no se ve afectada por ese límite
+        assertThat(pasar(filtro, new MockHttpServletRequest("GET", "/api/pedidos")).getStatus()).isEqualTo(200);
     }
 }

@@ -26,13 +26,16 @@ export default function PedidosPage() {
 
   useEffect(cargar, [cargar])
 
-  // Mientras haya pedidos en camino, refresca cada 3 s para ver cuándo llegan.
-  const hayEnCamino = pedidos?.some((p) => p.estado === 'ENVIADO') ?? false
+  // Mientras haya pedidos en camino, refresca para ver cuándo avanzan:
+  // cada 3 s si llega uno de la distribuidora simulada (tarda segundos), cada 10 s si esperamos al portal.
+  const esperaSimulada = pedidos?.some((p) => p.estado === 'ENVIADO' && !p.viaPortal) ?? false
+  const esperaPortal = pedidos?.some((p) => p.viaPortal && (p.estado === 'APROBADO' || p.estado === 'CONFIRMADO')) ?? false
+  const cadaMs = esperaSimulada ? 3000 : esperaPortal ? 10_000 : 0
   useEffect(() => {
-    if (!hayEnCamino) return
-    const id = setInterval(cargar, 3000)
+    if (!cadaMs) return
+    const id = setInterval(() => { if (document.visibilityState === 'visible') cargar() }, cadaMs)
     return () => clearInterval(id)
-  }, [hayEnCamino, cargar])
+  }, [cadaMs, cargar])
 
   async function revisarAhora() {
     setRevisando(true)
@@ -53,7 +56,11 @@ export default function PedidosPage() {
   if (!pedidos) return <p className="cargando">Cargando…</p>
 
   const borradores = pedidos.filter((p) => p.estado === 'BORRADOR')
-  const enCamino = pedidos.filter((p) => p.estado === 'APROBADO' || p.estado === 'ENVIADO')
+  const enCamino = pedidos.filter((p) => p.estado === 'APROBADO' || p.estado === 'CONFIRMADO' || p.estado === 'ENVIADO')
+  // Rechazos de las distribuidoras en las últimas 24 h: la tienda tiene que enterarse sin buscarlos
+  const haceUnDia = Date.now() - 24 * 3600 * 1000
+  const rechazosRecientes = pedidos.filter((p) => p.rechazadoPor === 'DISTRIBUIDORA' && p.rechazadoEn
+                                              && new Date(p.rechazadoEn).getTime() > haceUnDia)
   const historial = pedidos.filter((p) => p.estado === 'RECIBIDO' || p.estado === 'RECHAZADO')
   const cuantos: Record<Pestana, number> = {
     'por-aprobar': borradores.length,
@@ -78,7 +85,15 @@ export default function PedidosPage() {
           <button className="boton-icono" onClick={() => setMensaje(null)} aria-label="Cerrar">×</button>
         </div>
       )}
-      {error && <p className="error error-pedidos">{error}</p>}
+      {error && <p className="error error-pedidos" role="alert">{error}</p>}
+
+      {rechazosRecientes.map((p) => (
+        <div key={p.id} className="aviso-rechazo" role="status">
+          <strong>{p.distribuidoraNombre} no puede servir el pedido #{p.id}.</strong>{' '}
+          {p.notaDistribuidora && <>Motivo: «{p.notaDistribuidora}». </>}
+          Pulsa «Revisar stock ahora» y el agente buscará otra forma de reponerlo.
+        </div>
+      ))}
 
       <div className="pestanas" role="tablist">
         {pestanas.map((p) => (
@@ -100,7 +115,7 @@ export default function PedidosPage() {
       {pestana === 'en-camino' && (
         enCamino.length === 0
           ? <p className="vacio">No hay pedidos en camino.</p>
-          : enCamino.map((p) => <PedidoEnCamino key={p.id} pedido={p} />)
+          : enCamino.map((p) => <PedidoEnCamino key={p.id} pedido={p} onCambio={cargar} onError={setError} />)
       )}
 
       {pestana === 'historial' && <Historial pedidos={historial} />}
@@ -108,25 +123,105 @@ export default function PedidosPage() {
   )
 }
 
-function PedidoEnCamino({ pedido }: { pedido: Pedido }) {
+const PASOS = [
+  { estado: 'APROBADO', texto: 'Aprobado' },
+  { estado: 'CONFIRMADO', texto: 'Confirmado' },
+  { estado: 'ENVIADO', texto: 'Enviado' },
+  { estado: 'RECIBIDO', texto: 'Recibido' },
+]
+
+function textoEstado(p: Pedido): { texto: string; clase: string } {
+  if (!p.viaPortal) return { texto: 'En camino', clase: 'badge-bajo' }
+  if (p.estado === 'APROBADO') return { texto: 'Esperando confirmación', clase: 'badge-borrador' }
+  if (p.estado === 'CONFIRMADO') return { texto: 'Confirmado', clase: 'badge-borrador' }
+  return { texto: 'Enviado', clase: 'badge-bajo' }
+}
+
+function PedidoEnCamino({ pedido, onCambio, onError }: { pedido: Pedido; onCambio: () => void; onError: (m: string | null) => void }) {
+  const [ocupado, setOcupado] = useState(false)
+  const estado = textoEstado(pedido)
+  const pasoActual = PASOS.findIndex((p) => p.estado === pedido.estado)
+  const cambiadas = pedido.lineas.filter((l) => l.cantidadSolicitada !== null)
+
+  async function recibir() {
+    setOcupado(true)
+    onError(null)
+    try {
+      await api.recibirPedido(pedido.id)
+      onCambio()
+    } catch (e) {
+      onError((e as Error).message)
+    } finally {
+      setOcupado(false)
+    }
+  }
+
   return (
-    <section className="tarjeta">
+    <section className="tarjeta" aria-labelledby={`camino-${pedido.id}`}>
       <div className="pedido-cabecera">
-        <h2>Pedido #{pedido.id} · {pedido.distribuidoraNombre}</h2>
-        <span className="badge badge-bajo">En camino</span>
+        <h2 id={`camino-${pedido.id}`}>Pedido #{pedido.id} · {pedido.distribuidoraNombre}</h2>
+        <span className={`badge ${estado.clase}`}>{estado.texto}</span>
       </div>
+
+      {pedido.viaPortal && (
+        <ol className="pasos-pedido" aria-label="Situación del pedido">
+          {PASOS.map((p, i) => (
+            <li key={p.estado} className={i < pasoActual ? 'hecho' : i === pasoActual ? 'actual' : undefined}
+                aria-current={i === pasoActual ? 'step' : undefined}>
+              {p.texto}
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {pedido.viaPortal && pedido.estado === 'APROBADO' && (
+        <p className="nota">{pedido.distribuidoraNombre} lo verá en su portal y lo confirmará. Esta página se actualiza sola.</p>
+      )}
+
+      {pedido.notaDistribuidora && (
+        <blockquote className="explicacion">
+          <p>{pedido.notaDistribuidora}</p>
+          <footer>Mensaje de {pedido.distribuidoraNombre}</footer>
+        </blockquote>
+      )}
+
+      {cambiadas.length > 0 && (
+        <p className="aviso-cambios">
+          <strong>Ha cambiado cantidades:</strong>{' '}
+          {cambiadas.map((l) => (l.cantidad === 0
+            ? `${l.nombre}: no le queda (pediste ${l.cantidadSolicitada})`
+            : `${l.nombre}: envía ${l.cantidad} de ${l.cantidadSolicitada}`)).join(' · ')}
+        </p>
+      )}
+
       <dl>
-        <dt>Referencia de la distribuidora</dt><dd className="mono">{pedido.referenciaDistribuidora}</dd>
+        {pedido.referenciaDistribuidora && <><dt>Referencia de la distribuidora</dt><dd className="mono">{pedido.referenciaDistribuidora}</dd></>}
         <dt>Aprobado</dt><dd>{pedido.aprobadoEn && formatearFecha(pedido.aprobadoEn)}</dd>
-        <dt>Llegada prevista</dt>
-        <dd>
-          {pedido.entregaPrevista && new Date(pedido.entregaPrevista).toLocaleTimeString('es-ES')}
-          <span className="secundario"> · en la demo tarda segundos; en la realidad, {pedido.diasEntrega} {pedido.diasEntrega === 1 ? 'día' : 'días'}</span>
-        </dd>
+        {pedido.entregaPrevista && (
+          <>
+            <dt>Llegada prevista</dt>
+            <dd>
+              {pedido.viaPortal
+                ? formatearFecha(pedido.entregaPrevista)
+                : <>
+                    {new Date(pedido.entregaPrevista).toLocaleTimeString('es-ES')}
+                    <span className="secundario"> · en la demo tarda segundos; en la realidad, {pedido.diasEntrega} {pedido.diasEntrega === 1 ? 'día' : 'días'}</span>
+                  </>}
+            </dd>
+          </>
+        )}
         <dt>Productos</dt>
-        <dd>{pedido.lineas.map((l) => `${l.cantidad} × ${l.nombre}`).join(', ')}</dd>
+        <dd>{pedido.lineas.filter((l) => l.cantidad > 0).map((l) => `${l.cantidad} × ${l.nombre}`).join(', ')}</dd>
         <dt>Total</dt><dd>{euros.format(pedido.total)}</dd>
       </dl>
+
+      {pedido.viaPortal && pedido.estado === 'ENVIADO' && (
+        <div className="acciones pedido-acciones">
+          <button onClick={recibir} disabled={ocupado}>
+            {ocupado ? 'Dando entrada…' : 'Ya ha llegado: sumar al stock'}
+          </button>
+        </div>
+      )}
     </section>
   )
 }
@@ -150,7 +245,11 @@ function Historial({ pedidos }: { pedidos: Pedido[] }) {
               <td>
                 {p.estado === 'RECIBIDO'
                   ? <span className="badge badge-ok">Recibido</span>
-                  : <span className="badge badge-agotado">Rechazado</span>}
+                  : <span className="badge badge-agotado">
+                      {p.rechazadoPor === 'DISTRIBUIDORA' ? 'No servido' : 'Rechazado'}
+                    </span>}
+                {p.rechazadoPor === 'DISTRIBUIDORA' && p.notaDistribuidora &&
+                  <div className="secundario">{p.notaDistribuidora}</div>}
               </td>
               <td>{formatearFecha((p.recibidoEn ?? p.rechazadoEn ?? p.creadoEn))}</td>
               <td className="num">{euros.format(p.total)}</td>

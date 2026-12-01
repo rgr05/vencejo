@@ -117,6 +117,18 @@ prueba `llama3.2:1b` (más pequeño). Se configura con variables de entorno:
 | `OLLAMA_MODELO` | `qwen2.5:3b` | Modelo a usar |
 | `SEGUNDOS_ENTREGA` | `20` | Cuánto tarda la distribuidora simulada en «entregar» |
 
+## Portal de distribuidoras
+
+Cada distribuidora puede recibir los pedidos que apruebas en **su propio portal**, desde el móvil y sin usuario ni contraseña.
+
+1. En **Distribuidoras**, pulsa «Darle acceso al portal». Sale un enlace: cópialo o envíalo por WhatsApp o correo. Solo se enseña una vez.
+2. Cuando apruebas un pedido para esa distribuidora, le aparece en el portal. Con un toque lo **confirma**; también puede **servir menos** cantidad (si no le queda) con un mensaje, o decir que **no puede servirlo** y por qué.
+3. Al salir la mercancía pulsa «Ya lo he enviado». En **Pedidos › En camino** ves cada paso y, cuando llega, pulsas «Ya ha llegado: sumar al stock».
+
+Las distribuidoras sin portal siguen siendo simuladas: confirman al instante y entregan a los 20 s.
+
+Seguridad: el enlace lleva 256 bits aleatorios y va tras `#`, así que nunca llega al servidor ni a los registros; en la base de datos solo se guarda su huella SHA-256. Cada distribuidora solo ve sus pedidos (un pedido ajeno responde «no existe»), no ve el stock de la tienda, y puedes cambiar el enlace o quitar el acceso cuando quieras. El portal no pide la contraseña de la demo (`DEMO_USUARIO`/`DEMO_CLAVE`), pero tiene su propio límite de peticiones.
+
 ## Publicarla en internet
 
 La guía paso a paso está en [DESPLIEGUE.md](DESPLIEGUE.md): base de datos gratis en **Neon** y servidor gratis

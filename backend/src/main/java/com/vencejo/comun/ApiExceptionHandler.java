@@ -8,11 +8,14 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+import com.vencejo.portal.AccesoPortalDenegadoException;
 
 /**
  * Convierte las excepciones en respuestas JSON con un mensaje legible,
@@ -33,6 +36,22 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ReglaNegocioException.class)
     public ResponseEntity<ErrorApi> reglaNegocio(ReglaNegocioException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorApi(e.getMessage()));
+    }
+
+    /**
+     * Enlace del portal inválido. 401 SIN la cabecera WWW-Authenticate: así el navegador no abre la
+     * ventanita de usuario y contraseña, y la página puede explicar qué hacer.
+     */
+    @ExceptionHandler(AccesoPortalDenegadoException.class)
+    public ResponseEntity<ErrorApi> accesoPortal(AccesoPortalDenegadoException e) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorApi(e.getMessage()));
+    }
+
+    /** Dos personas cambiaron el mismo pedido a la vez (p. ej. tienda y distribuidora): gana el primero. */
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorApi> cambioSimultaneo(ObjectOptimisticLockingFailureException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorApi("Alguien ha cambiado este pedido a la vez que tú. Recarga la página y vuelve a intentarlo."));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

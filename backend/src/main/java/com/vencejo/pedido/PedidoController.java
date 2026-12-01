@@ -47,6 +47,12 @@ public class PedidoController {
         return service.aprobar(id);
     }
 
+    /** La mercancía de un pedido del portal ha llegado a la tienda: se da entrada al stock. */
+    @PostMapping("/{id}/recibir")
+    public PedidoResponse recibir(@PathVariable Long id) {
+        return service.recibirEnTienda(id);
+    }
+
     @PostMapping("/{id}/rechazar")
     public PedidoResponse rechazar(@PathVariable Long id) {
         return service.rechazar(id);

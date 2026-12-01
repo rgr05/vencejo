@@ -42,7 +42,8 @@ public class DistribuidoraSimulada {
         return tiempoDeEntrega;
     }
 
-    static String iniciales(String nombre) {
+    /** "Suministros Industriales Norte" → "SIN". Sirve para las referencias de pedido. */
+    public static String iniciales(String nombre) {
         String letras = Arrays.stream(nombre.split("[\\s-]+"))
                 .filter(palabra -> palabra.length() > 2) // salta "y", "de"...
                 .map(palabra -> palabra.substring(0, 1).toUpperCase())
