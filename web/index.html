@@ -10,6 +10,12 @@
 <meta property="og:description" content="Gestión de stock con avisos y pedidos de reposición preparados para pequeñas tiendas.">
 <meta property="og:image" content="og.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#16233F">
+<script>
+// Antes de pintar: aplica el tema guardado (claro/oscuro) y marca que hay JavaScript.
+document.documentElement.classList.add('js');
+try{const t=localStorage.getItem('vencejo-tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -142,6 +148,136 @@ footer .marca{font-size:22px}
 footer p{flex:1 1 260px}
 footer a{color:#fff}
 
+/* utilidades */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.enlace{color:var(--sol-txt);font-weight:600}
+button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outline:3px solid var(--cielo);outline-offset:2px}
+
+/* botón de tema */
+.tema{width:40px;height:40px;border-radius:10px;border:1px solid #3B4A6B;background:none;color:#fff;display:grid;place-items:center;cursor:pointer;margin-left:auto}
+.top nav + .tema{margin-left:0}
+.tema:hover{background:#22304F}
+.tema svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.tema .luna{fill:currentColor;stroke:none}
+.tema .sol{display:none}
+:root[data-tema-efectivo=dark] .tema .luna{display:none}
+:root[data-tema-efectivo=dark] .tema .sol{display:inline}
+
+/* simulador */
+.sim .app-bar .vivo{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:#BFE3C9;white-space:nowrap}
+.sim .vivo::before{content:"";width:8px;height:8px;border-radius:50%;background:#4CC27A}
+.sim-intro{font-size:13.5px;color:#4B5670;line-height:1.45}
+.sim-intro b{color:#16233F}
+.kpi{transition:border-color .3s,background-color .3s}
+.kpi.r{border-color:#F0C9C3;background:#FFF7F5}
+.kpi.a{border-color:#F3D9AE;background:#FFFAF0}
+.kpi.a b{color:#9A6212}
+.sim .fila{grid-template-columns:minmax(0,1fr) auto auto;gap:10px;padding:9px 0}
+.f-nom{display:block;font-weight:600;line-height:1.3}
+.f-meta{display:block;color:#6B7489;font-size:12px;font-variant-numeric:tabular-nums}
+.f-meta b{color:#16233F}
+.sim .barra{margin-top:6px;max-width:260px}
+.sim .barra i{transition:width .35s ease,background-color .3s;background:var(--ok)}
+.fila[data-e=bajo] .barra i{background:var(--warn)}
+.fila[data-e=agotado] .barra i{background:var(--bad)}
+.chip{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.chip:empty{display:none}
+.chip.bajo{background:#FCEFD9;color:#7A4E0E}
+.chip.agotado{background:#F9DEDA;color:#922A1E}
+.chip.camino{background:#DCEAF7;color:#1C4670}
+.vender{min-height:44px;padding:0 14px;border:1px solid #CFC6B8;background:#fff;color:#16233F;border-radius:8px;font:600 13.5px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.vender:hover{background:#F2ECE2}
+.vender:active{transform:translateY(1px)}
+.sim-nota{margin-top:8px;font-size:13px;color:#922A1E;background:#FCEDEA;border-radius:8px;padding:8px 10px}
+.agente{background:#16233F;color:#fff;border-radius:10px;padding:12px 14px;display:grid;gap:10px;font-size:13.5px}
+.agente p{color:#D5DBE7;line-height:1.45}
+.agente p b{color:#fff}
+.agente .tarjeta{display:grid;gap:8px}
+.agente .tarjeta + .tarjeta{border-top:1px solid #2A3858;padding-top:10px}
+.agente ul{margin:0;padding:0;list-style:none;display:grid;gap:3px;color:#C9D1DF}
+.agente li{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.agente li span:last-child{color:#fff;font-weight:600;white-space:nowrap}
+.agente .acc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.agente button{min-height:40px;border-radius:8px;padding:0 14px;font:600 13.5px Inter,sans-serif;cursor:pointer;border:2px solid transparent}
+.agente .si{background:var(--sol);color:#fff}
+.agente .si:hover{background:#D45A2F}
+.agente .no{background:none;color:#fff;border-color:#55648A}
+.agente .no:hover{border-color:#fff}
+.agente .etq{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#F7C9A8;text-transform:uppercase;letter-spacing:.06em}
+.agente .etq svg{width:16px;height:16px}
+.puntos i{display:inline-block;width:5px;height:5px;margin-left:3px;border-radius:50%;background:#F7C9A8}
+.sim-ctrl{display:flex;flex-wrap:wrap;gap:8px}
+.btn.mini{min-height:44px;padding:0 16px;font-size:14px;background:#16233F;color:#fff}
+.btn.mini:hover{background:#22304F}
+.btn.mini.linea{background:none;color:#16233F}
+.btn.mini:disabled{opacity:.55;cursor:progress}
+
+/* calculadora */
+.calc-band{background:var(--surf);border-block:1px solid var(--line)}
+.calc{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(28px,5vw,64px);align-items:center}
+.ctrl{display:grid;gap:26px;margin-top:32px}
+.campo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:end}
+.campo label{font-size:16px}
+.campo output{font:800 24px/1 "Bricolage Grotesque",sans-serif;color:var(--sol-txt);font-variant-numeric:tabular-nums}
+.campo input{grid-column:1/-1;width:100%;min-height:32px;padding:0;border:0;background:none;accent-color:var(--sol);cursor:pointer}
+.resultado{background:var(--noche);color:#fff;border-radius:16px;padding:clamp(24px,3vw,36px);display:grid;gap:18px}
+.r-tit{color:#C9D1DF;font-size:15px}
+.r-num b{display:block;font:800 clamp(44px,5vw,60px)/1 "Bricolage Grotesque",sans-serif;color:#F7C9A8;font-variant-numeric:tabular-nums}
+.r-num span{color:#DDE3EE}
+.r-anual{border-top:1px solid #2A3858;padding-top:14px;color:#DDE3EE}
+.r-anual b{color:#fff}
+.r-sup{font-size:13px;color:#AEB8CB}
+
+/* preguntas */
+.faq{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(24px,5vw,64px);align-items:start}
+.faq details{border-top:1px solid var(--line)}
+.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:16px;align-items:center;padding:18px 0;font:700 19px/1.3 "Bricolage Grotesque",sans-serif}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);font:500 20px/1 Inter,sans-serif;color:var(--sol-txt);transition:transform .25s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{color:var(--soft);padding:0 48px 20px 0;max-width:62ch}
+
+@media(max-width:900px){
+ .calc,.faq{grid-template-columns:minmax(0,1fr)}
+ .top .tema{margin-left:auto}
+ .top .tema + .btn{margin-left:0}
+}
+@media(max-width:600px){
+ .sim .fila{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}
+ .sim .fila .chip{grid-column:1;grid-row:2;justify-self:start}
+ .sim .fila .vender{grid-column:2;grid-row:1/3}
+ .sim .app-bar small{display:none}
+ .sim-ctrl .btn{flex:1 1 auto;justify-content:center}
+ .faq details p{padding-right:0}
+ .top .in{gap:10px;flex-wrap:nowrap}
+ .top .btn{padding:0 12px;font-size:14px;white-space:nowrap}
+ .marca{font-size:23px}
+}
+[id]{scroll-margin-top:76px}
+
+/* animaciones: solo si la persona no ha pedido reducir el movimiento */
+@media(prefers-reduced-motion:no-preference){
+ html.js .rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--d,0) * 110ms)}
+ html.js .rv.vis{opacity:1;transform:none}
+ .sim .vivo::before{animation:latido 2s ease-in-out infinite}
+ @keyframes latido{50%{opacity:.35}}
+ .kpi.pop b{animation:pop .4s ease}
+ @keyframes pop{40%{transform:scale(1.18)}}
+ .fila.sacude{animation:sacude .4s ease}
+ @keyframes sacude{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+ .agente.entra{animation:entra .45s cubic-bezier(.2,.7,.2,1)}
+ @keyframes entra{from{opacity:.2;transform:translateY(6px)}}
+ .puntos i{animation:punto 1s infinite}
+ .puntos i:nth-child(2){animation-delay:.15s}
+ .puntos i:nth-child(3){animation-delay:.3s}
+ @keyframes punto{50%{opacity:.2}}
+ .hero h1,.hero .lead,.hero .ctas{animation:sube .8s cubic-bezier(.2,.7,.2,1) both}
+ .hero .lead{animation-delay:.1s}
+ .hero .ctas{animation-delay:.2s}
+ .sim{animation:sube .9s .25s cubic-bezier(.2,.7,.2,1) both}
+ @keyframes sube{from{opacity:0;transform:translateY(18px)}}
+}
 @media(max-width:900px){
  .hero .in{grid-template-columns:minmax(0,1fr)}
  .pasos{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:32px}
@@ -176,7 +312,8 @@ footer a{color:#fff}
  <div class="in">
   <a class="marca" href="#inicio" aria-label="Vencejo, inicio">
    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="47" cy="16.5" r="5.5" fill="#E8693C"/><g fill="#fff" transform="translate(32 34) rotate(-18) scale(.9) translate(-32 -32)"><use href="#ave"/></g></svg>vencejo</a>
-  <nav aria-label="Secciones"><a href="#como">Cómo funciona</a><a href="#funciones">Funciones</a><a href="#para-quien">Para quién</a></nav>
+  <nav aria-label="Secciones"><a href="#simulador">Simulador</a><a href="#como">Cómo funciona</a><a href="#calculadora">Calculadora</a><a href="#preguntas">Preguntas</a></nav>
+  <button class="tema" id="tema" type="button" aria-label="Cambiar a modo oscuro"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="luna" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/><g class="sol"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg></button>
   <a class="btn sol" href="#espera">Lista de espera</a>
  </div>
 </header>
@@ -198,29 +335,35 @@ footer a{color:#fff}
    <h1>Tu tienda no para. <span>Tu stock, tampoco.</span></h1>
    <p class="lead">Vencejo vigila el stock de tu tienda, te avisa antes de que algo se agote y prepara el pedido a tu distribuidora. Tú solo lo revisas y lo apruebas.</p>
    <div class="ctas">
-    <a class="btn sol" href="#demo">Probar la demo</a>
+    <a class="btn sol" href="#simulador">Pruébalo aquí mismo</a>
     <a class="btn linea" href="#espera">Apúntate gratis</a>
    </div>
    <p class="nota">Proyecto en desarrollo. Sin coste mientras dure la fase de pruebas.</p>
   </div>
-  <figure class="app" style="margin:0" aria-label="Panel de Vencejo con datos de una ferretería de ejemplo">
-   <div class="app-bar"><b>vencejo</b><small>Ferretería El Tornillo · demo</small><div class="tabs"><i>Panel</i><span>Inventario</span><span>Pedidos</span><span>Distribuidoras</span></div></div>
+  <section class="app sim" id="simulador" aria-labelledby="sim-t">
+   <div class="app-bar"><b>vencejo</b><small>Ferretería El Tornillo · simulador</small><span class="vivo">En directo</span></div>
    <div class="app-body">
+    <p class="sim-intro" id="sim-t"><b>Haz de tendero:</b> vende productos y mira qué hace Vencejo cuando algo baja del mínimo.</p>
     <div class="kpis">
-     <div class="kpi"><b>31</b><span>Productos</span></div>
-     <div class="kpi r"><b>4</b><span>En stock bajo</span></div>
-     <div class="kpi r"><b>2</b><span>Agotados</span></div>
-     <div class="kpi"><b>3</b><span>Por aprobar</span></div>
+     <div class="kpi"><b id="k-vend">0</b><span>Vendidos hoy</span></div>
+     <div class="kpi" id="kc-bajo"><b id="k-bajo">0</b><span>En stock bajo</span></div>
+     <div class="kpi" id="kc-agot"><b id="k-agot">0</b><span>Agotados</span></div>
+     <div class="kpi" id="kc-apr"><b id="k-apr">0</b><span>Por aprobar</span></div>
     </div>
     <div class="panel">
-     <h4>Avisos de stock bajo</h4>
-     <div class="fila"><div>Clavo acero 30 mm<small>Tornillería · 0 de mínimo 4 cajas</small></div><div class="barra-c"><div class="barra"><em style="left:40%"></em></div></div><span class="sug">+10</span></div>
-     <div class="fila"><div>Pilas alcalinas AA (pack 4)<small>Electricidad · 0 de mínimo 6</small></div><div class="barra-c"><div class="barra"><em style="left:25%"></em></div></div><span class="sug">+24</span></div>
-     <div class="fila"><div>Tornillo madera 4×40<small>Tornillería · 3 de mínimo 5 cajas</small></div><div class="barra-c"><div class="barra"><i style="width:20%"></i><em style="left:34%"></em></div></div><span class="sug">+12</span></div>
+     <h4>Inventario</h4>
+     <div id="sim-filas"></div>
+     <noscript><p class="sim-intro">Activa JavaScript para usar el simulador.</p></noscript>
+     <p class="sim-nota" id="sim-nota" hidden></p>
     </div>
-    <div class="propuesta"><p><b>Pedido preparado para Suministros Levante.</b> 4 productos, 186,40 €. Llega el jueves.</p><span class="ok">Revisar y aprobar</span></div>
+    <div class="agente" id="sim-agente"></div>
+    <div class="sim-ctrl">
+     <button class="btn mini" id="sim-dia" type="button">Simular un día de ventas</button>
+     <button class="btn mini linea" id="sim-reset" type="button">Reiniciar</button>
+    </div>
+    <p class="sr" id="sim-voz" aria-live="polite"></p>
    </div>
-  </figure>
+  </section>
  </div>
 </section>
 
@@ -229,9 +372,31 @@ footer a{color:#fff}
   <h2>Llevar el stock a ojo sale caro.</h2>
   <p class="lead">En una tienda pequeña el inventario vive en una libreta, en una hoja de cálculo o en la cabeza de quien atiende. Funciona hasta que no funciona.</p>
   <div class="prob">
-   <div><b>«No me queda»</b><p>El cliente pide algo que se acabó ayer y se va a la gran superficie. No vuelve.</p></div>
-   <div><b>Pedidos a última hora</b><p>Llamadas y WhatsApps a la distribuidora con prisas, olvidos y portes de más.</p></div>
-   <div><b>Dinero en la estantería</b><p>Se compra de más por miedo a quedarse sin nada, y el género parado no se cobra.</p></div>
+   <div class="rv"><b>«No me queda»</b><p>El cliente pide algo que se acabó ayer y se va a la gran superficie. No vuelve.</p></div>
+   <div class="rv" style="--d:1"><b>Pedidos a última hora</b><p>Llamadas y WhatsApps a la distribuidora con prisas, olvidos y portes de más.</p></div>
+   <div class="rv" style="--d:2"><b>Dinero en la estantería</b><p>Se compra de más por miedo a quedarse sin nada, y el género parado no se cobra.</p></div>
+  </div>
+ </div>
+</section>
+
+
+<section class="band calc-band" id="calculadora">
+ <div class="in calc">
+  <div class="rv">
+   <h2>¿Cuánto te cuesta llevarlo a ojo?</h2>
+   <p class="lead">Mueve los controles con los números de tu tienda. Es una cuenta rápida, no una promesa.</p>
+   <div class="ctrl">
+    <div class="campo"><label for="c-horas">Horas a la semana revisando estanterías y haciendo pedidos</label><output for="c-horas" id="o-horas">3 h</output><input type="range" id="c-horas" min="1" max="12" value="3" step="1"></div>
+    <div class="campo"><label for="c-roturas">Veces al mes que dices «no me queda»</label><output for="c-roturas" id="o-roturas">8</output><input type="range" id="c-roturas" min="0" max="40" value="8" step="1"></div>
+    <div class="campo"><label for="c-ticket">Lo que gasta de media un cliente</label><output for="c-ticket" id="o-ticket">15 €</output><input type="range" id="c-ticket" min="3" max="80" value="15" step="1"></div>
+   </div>
+  </div>
+  <div class="resultado rv" style="--d:1">
+   <p class="r-tit">Con Vencejo podrías recuperar cada mes</p>
+   <div class="r-num"><b id="r-horas">8 h</b><span>de tu tiempo, para atender o para ti</span></div>
+   <div class="r-num"><b id="r-euros">60 €</b><span>en ventas que hoy se van a otra tienda</span></div>
+   <p class="r-anual">Al año: <b id="r-anual">720 €</b> y <b id="r-dias">12 días</b> de trabajo.</p>
+   <p class="r-sup">Suponemos que Vencejo te ahorra el 60 % del tiempo de revisar y pedir, y que evitas la mitad de las roturas de stock. Una jornada son 8 horas.</p>
   </div>
  </div>
 </section>
@@ -239,12 +404,12 @@ footer a{color:#fff}
 <section class="band como" id="como">
  <div class="in">
   <h2>Cómo funciona</h2>
-  <p class="lead">Como un buen encargado que no se toma vacaciones. Vencejo propone, tú decides.</p>
+  <p class="lead">Como un buen encargado que no se toma vacaciones. Vencejo propone, tú decides. <a class="enlace" href="#simulador">Pruébalo en el simulador de arriba</a>.</p>
   <div class="pasos">
-   <div class="paso"><span class="num">1</span><h3>Das de alta tu género</h3><p>Productos, stock actual, mínimo y distribuidora de cada uno. Se hace una vez.</p></div>
-   <div class="paso"><span class="num">2</span><h3>Vencejo vigila</h3><p>Cada venta y cada entrada actualiza el stock. Cuando algo baja del mínimo, te avisa.</p></div>
-   <div class="paso"><span class="num">3</span><h3>El agente prepara el pedido</h3><p>Agrupa lo que falta por distribuidora, calcula cantidades y deja el borrador listo.</p></div>
-   <div class="paso sol"><span class="num">4</span><h3>Tú apruebas</h3><p>Revisas, cambias lo que quieras y das el visto bueno. Nada se pide sin tu permiso.</p></div>
+   <div class="paso rv" style="--d:0"><span class="num">1</span><h3>Das de alta tu género</h3><p>Productos, stock actual, mínimo y distribuidora de cada uno. Se hace una vez.</p></div>
+   <div class="paso rv" style="--d:1"><span class="num">2</span><h3>Vencejo vigila</h3><p>Cada venta y cada entrada actualiza el stock. Cuando algo baja del mínimo, te avisa.</p></div>
+   <div class="paso rv" style="--d:2"><span class="num">3</span><h3>El agente prepara el pedido</h3><p>Agrupa lo que falta por distribuidora, calcula cantidades y deja el borrador listo.</p></div>
+   <div class="paso sol rv" style="--d:3"><span class="num">4</span><h3>Tú apruebas</h3><p>Revisas, cambias lo que quieras y das el visto bueno. Nada se pide sin tu permiso.</p></div>
   </div>
  </div>
 </section>
@@ -253,12 +418,12 @@ footer a{color:#fff}
  <div class="in">
   <h2>Lo justo para no quedarte sin nada.</h2>
   <div class="funcs">
-   <div class="func"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><rect x="4" y="6" width="28" height="24" rx="4"/><path d="M4 14h28M13 6v24"/></svg><h3>Inventario claro</h3><p>Todo tu género en una lista: stock, mínimo, categoría y proveedor de cada producto.</p></div>
-   <div class="func"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><path d="M18 5a9 9 0 0 1 9 9v7l3 5H6l3-5v-7a9 9 0 0 1 9-9zM14 30a4 4 0 0 0 8 0"/></svg><h3>Avisos de stock bajo</h3><p>Ves en el panel qué se está acabando y qué ya se agotó, antes de que te lo pida un cliente.</p></div>
-   <div class="func"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><path d="M6 26l8-8 6 6 10-12"/><path d="M24 12h6v6"/></svg><h3>Movimientos</h3><p>Ventas, entradas y ajustes quedan registrados con fecha. Sabes qué pasó y cuándo.</p></div>
-   <div class="func"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><rect x="7" y="4" width="22" height="28" rx="3"/><path d="M12 12h12M12 18h12M12 24h7"/></svg><h3>Pedidos preparados</h3><p>El agente convierte los avisos en borradores de pedido por distribuidora, con cantidades sugeridas.</p></div>
-   <div class="func"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><path d="M7 18l7 7 15-15"/></svg><h3>Tú tienes la última palabra</h3><p>Ningún pedido sale sin tu aprobación. Puedes editarlo, aprobarlo o descartarlo.</p></div>
-   <div class="func"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><path d="M4 26h20V12H4zM24 17h5l3 4v5h-8"/><circle cx="10" cy="28" r="3"/><circle cx="27" cy="28" r="3"/></svg><h3>Tus distribuidoras</h3><p>Guarda sus catálogos, precios y plazos de entrega para que cada pedido vaya a quien toca.</p></div>
+   <div class="func rv"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><rect x="4" y="6" width="28" height="24" rx="4"/><path d="M4 14h28M13 6v24"/></svg><h3>Inventario claro</h3><p>Todo tu género en una lista: stock, mínimo, categoría y proveedor de cada producto.</p></div>
+   <div class="func rv"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><path d="M18 5a9 9 0 0 1 9 9v7l3 5H6l3-5v-7a9 9 0 0 1 9-9zM14 30a4 4 0 0 0 8 0"/></svg><h3>Avisos de stock bajo</h3><p>Ves en el panel qué se está acabando y qué ya se agotó, antes de que te lo pida un cliente.</p></div>
+   <div class="func rv"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><path d="M6 26l8-8 6 6 10-12"/><path d="M24 12h6v6"/></svg><h3>Movimientos</h3><p>Ventas, entradas y ajustes quedan registrados con fecha. Sabes qué pasó y cuándo.</p></div>
+   <div class="func rv"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><rect x="7" y="4" width="22" height="28" rx="3"/><path d="M12 12h12M12 18h12M12 24h7"/></svg><h3>Pedidos preparados</h3><p>El agente convierte los avisos en borradores de pedido por distribuidora, con cantidades sugeridas.</p></div>
+   <div class="func rv"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><path d="M7 18l7 7 15-15"/></svg><h3>Tú tienes la última palabra</h3><p>Ningún pedido sale sin tu aprobación. Puedes editarlo, aprobarlo o descartarlo.</p></div>
+   <div class="func rv"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><path d="M4 26h20V12H4zM24 17h5l3 4v5h-8"/><circle cx="10" cy="28" r="3"/><circle cx="27" cy="28" r="3"/></svg><h3>Tus distribuidoras</h3><p>Guarda sus catálogos, precios y plazos de entrega para que cada pedido vaya a quien toca.</p></div>
   </div>
  </div>
 </section>
@@ -276,6 +441,19 @@ footer a{color:#fff}
   </div>
   <div class="tiendas" aria-label="Tipos de tienda">
    <span class="d">Ferreterías</span><span>Ultramarinos</span><span>Droguerías</span><span>Papelerías</span><span>Tiendas de mascotas</span><span>Bazares</span><span>Herbolarios</span><span>Tiendas de electricidad</span><span>Bodegas</span>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="preguntas">
+ <div class="in faq">
+  <h2 class="rv">Preguntas de mostrador</h2>
+  <div class="rv" style="--d:1">
+   <details><summary>¿Cuánto cuesta?</summary><p>Nada mientras dure la fase de pruebas. Cuando haya precio lo diremos claro y con tiempo, y pensado para el bolsillo de una tienda pequeña.</p></details>
+   <details><summary>¿Tengo que instalar algo?</summary><p>No. Vencejo se usa desde el navegador, en el ordenador del mostrador o en el móvil.</p></details>
+   <details><summary>¿Vencejo pide a la distribuidora sin preguntarme?</summary><p>Nunca. El agente prepara el borrador del pedido con productos y cantidades, y no sale nada hasta que tú lo apruebas. Puedes cambiarlo o descartarlo.</p></details>
+   <details><summary>¿Funciona con mis distribuidoras?</summary><p>Guardas sus catálogos, precios y plazos, y cada pedido se agrupa por distribuidora. En la demo las distribuidoras son de ejemplo; la conexión directa con distribuidoras reales está en desarrollo.</p></details>
+   <details><summary>Tengo pocos productos, ¿me compensa?</summary><p>Está pensado justo para eso: tiendas con cientos de productos, no cien mil, que quieren dejar la libreta sin aprender un programa de almacén.</p></details>
   </div>
  </div>
 </section>
@@ -335,6 +513,257 @@ footer a{color:#fff}
   location.href = 'mailto:vencejo.app@gmail.com?subject=' + encodeURIComponent(asunto) + '&body=' + encodeURIComponent(cuerpo);
   document.getElementById('gracias').hidden = false;
  });
+}
+</script>
+<script>
+/* ===== Tema claro / oscuro ===== */
+{
+ const raiz = document.documentElement, boton = document.getElementById('tema');
+ const oscuroSistema = matchMedia('(prefers-color-scheme: dark)');
+ const efectivo = () => raiz.dataset.theme || (oscuroSistema.matches ? 'dark' : 'light');
+ const pintar = () => {
+  const t = efectivo();
+  raiz.dataset.temaEfectivo = t;
+  boton.setAttribute('aria-label', t === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+ };
+ boton.addEventListener('click', () => {
+  const nuevo = efectivo() === 'dark' ? 'light' : 'dark';
+  raiz.dataset.theme = nuevo;
+  try { localStorage.setItem('vencejo-tema', nuevo); } catch (e) {}
+  pintar();
+ });
+ oscuroSistema.addEventListener('change', pintar);
+ pintar();
+}
+
+/* ===== Aparición suave al hacer scroll ===== */
+{
+ const els = document.querySelectorAll('.rv');
+ if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver(entradas => entradas.forEach(e => {
+   if (e.isIntersecting) { e.target.classList.add('vis'); io.unobserve(e.target); }
+  }), { rootMargin: '0px 0px -8% 0px' });
+  els.forEach(el => io.observe(el));
+ } else els.forEach(el => el.classList.add('vis'));
+}
+
+/* ===== Simulador de la ferretería ===== */
+{
+ const DISTRIBUIDORAS = {
+  lev: { nombre: 'Suministros Levante', dias: 2 },
+  ele: { nombre: 'Electro Norte', dias: 1 }
+ };
+ const INICIAL = [
+  { id: 'tor', nombre: 'Tornillo madera 4×40', ud: 'cajas', stock: 7, min: 5, dist: 'lev', precio: 3.20 },
+  { id: 'cla', nombre: 'Clavo acero 30 mm', ud: 'cajas', stock: 5, min: 4, dist: 'lev', precio: 2.10 },
+  { id: 'cin', nombre: 'Cinta americana 50 m', ud: 'rollos', stock: 4, min: 3, dist: 'lev', precio: 4.50 },
+  { id: 'pil', nombre: 'Pilas alcalinas AA (pack 4)', ud: 'packs', stock: 8, min: 6, dist: 'ele', precio: 3.90 },
+  { id: 'bom', nombre: 'Bombilla LED E27', ud: 'uds.', stock: 6, min: 5, dist: 'ele', precio: 2.60 }
+ ];
+ const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
+ const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
+ const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+ const $ = id => document.getElementById(id);
+ const cajaFilas = $('sim-filas'), agente = $('sim-agente'), voz = $('sim-voz'), nota = $('sim-nota');
+
+ let productos, enCamino, vendidos, perdidas, firmaAnterior = '', temporizador;
+
+ const estado = p => p.stock === 0 ? 'agotado' : p.stock < p.min ? 'bajo' : 'ok';
+ const pedido = p => enCamino.some(e => e.lineas.some(l => l.p === p));
+ const cantidad = p => p.min * 2 + 2 - p.stock;          // repone hasta el doble del mínimo, más un margen
+ const diaLlegada = dias => {                             // salta el fin de semana
+  const d = new Date(); d.setDate(d.getDate() + dias);
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+  return DIAS[d.getDay()];
+ };
+ const decir = t => { voz.textContent = ''; setTimeout(() => voz.textContent = t, 50); };
+
+ // Borradores: lo que está bajo mínimos y aún no se ha pedido, agrupado por distribuidora
+ function borradores() {
+  const grupos = {};
+  for (const p of productos) {
+   if (estado(p) === 'ok' || pedido(p)) continue;
+   (grupos[p.dist] ??= []).push({ p, q: cantidad(p) });
+  }
+  return Object.entries(grupos).map(([dist, lineas]) => ({
+   dist, lineas, total: lineas.reduce((s, l) => s + l.q * l.p.precio, 0)
+  }));
+ }
+
+ function crearFilas() {
+  cajaFilas.innerHTML = '';
+  for (const p of productos) {
+   const f = document.createElement('div');
+   f.className = 'fila';
+   f.innerHTML = `<div><span class="f-nom">${p.nombre}</span><span class="f-meta"></span>
+    <div class="barra" aria-hidden="true"><i></i><em></em></div></div>
+    <span class="chip"></span>
+    <button class="vender" type="button" aria-label="Vender una unidad de ${p.nombre}">Vender 1</button>`;
+   f.querySelector('button').addEventListener('click', () => vender(p));
+   p.fila = f;
+   cajaFilas.append(f);
+  }
+ }
+
+ function pintarFilas() {
+  for (const p of productos) {
+   const tope = p.min * 2 + 2, e = estado(p), f = p.fila;
+   f.dataset.e = e;
+   f.querySelector('.f-meta').innerHTML = `<b>${p.stock}</b> ${p.ud} · mínimo ${p.min}`;
+   f.querySelector('.barra i').style.width = Math.min(100, p.stock / tope * 100) + '%';
+   f.querySelector('.barra em').style.left = (p.min / tope * 100) + '%';
+   const chip = f.querySelector('.chip');
+   chip.className = 'chip';
+   if (pedido(p)) { chip.textContent = 'Pedido en camino'; chip.classList.add('camino'); }
+   else if (e !== 'ok') { chip.textContent = e === 'agotado' ? 'Agotado' : 'Stock bajo'; chip.classList.add(e); }
+   else chip.textContent = '';
+  }
+ }
+
+ function kpi(id, valor, clase) {
+  const b = $('k-' + id), caja = b.parentElement;
+  if (b.textContent !== String(valor)) {
+   b.textContent = valor;
+   caja.classList.remove('pop'); void caja.offsetWidth; caja.classList.add('pop');
+  }
+  caja.classList.remove('r', 'a');
+  if (clase && valor > 0) caja.classList.add(clase);
+ }
+
+ function pintarKpis(b) {
+  kpi('vend', vendidos);
+  kpi('bajo', productos.filter(p => estado(p) === 'bajo').length, 'a');
+  kpi('agot', productos.filter(p => estado(p) === 'agotado').length, 'r');
+  kpi('apr', b.length, 'a');
+ }
+
+ const icono = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="currentColor"><use href="#ave"/></g></svg>';
+
+ function pintarAgente(b) {
+  let html = '';
+  if (!b.length && !enCamino.length) {
+   html = `<p><b>Todo en orden.</b> Vencejo vigila el stock mientras tú atiendes. Vende algo y mira qué pasa cuando baja del mínimo.</p>`;
+  }
+  for (const g of b) {
+   const d = DISTRIBUIDORAS[g.dist];
+   html += `<div class="tarjeta"><span class="etq">${icono}El agente propone</span>
+    <p><b>Pedido para ${d.nombre}.</b> ${g.lineas.length} ${g.lineas.length === 1 ? 'producto' : 'productos'}, ${euros.format(g.total)}. Si lo apruebas hoy, llega el ${diaLlegada(d.dias)}.</p>
+    <ul>${g.lineas.map(l => `<li><span>${l.p.nombre}</span><span>+${l.q} ${l.p.ud}</span></li>`).join('')}</ul>
+    <div class="acc"><button class="si" type="button" data-aprobar="${g.dist}">Aprobar pedido</button><span style="font-size:12px;color:#AEB8CB">Nada se pide sin tu permiso.</span></div></div>`;
+  }
+  enCamino.forEach((e, i) => {
+   html += `<div class="tarjeta"><p><b>Pedido a ${DISTRIBUIDORAS[e.dist].nombre} enviado.</b> Llega el ${e.dia}.</p>
+    <div class="acc"><button class="no" type="button" data-llegada="${i}">Simular la llegada</button></div></div>`;
+  });
+  agente.innerHTML = html;
+ }
+
+ function pensando() {
+  agente.innerHTML = `<p><b>El agente está preparando el pedido</b><span class="puntos" aria-hidden="true"><i></i><i></i><i></i></span></p>`;
+ }
+
+ // Repinta todo. Si aparece un producto nuevo en los borradores, el agente "piensa" un momento.
+ function actualizar(foco) {
+  pintarFilas();
+  const b = borradores();
+  pintarKpis(b);
+  const firma = b.map(g => g.dist + ':' + g.lineas.map(l => l.p.id).join(',')).join('|');
+  const nuevo = b.length && firma !== firmaAnterior && b.some(g => g.lineas.some(l => !firmaAnterior.includes(l.p.id)));
+  firmaAnterior = firma;
+  clearTimeout(temporizador);
+  if (nuevo && !sinMovimiento.matches) {
+   pensando();
+   temporizador = setTimeout(() => {
+    const ahora = borradores();
+    pintarAgente(ahora); animarAgente();
+    decir(`El agente ha preparado ${ahora.length === 1 ? 'un pedido' : ahora.length + ' pedidos'} para que lo revises.`);
+   }, 750);
+  } else {
+   pintarAgente(b);
+   if (nuevo) decir('El agente ha preparado un pedido para que lo revises.');
+  }
+  if (foco) agente.querySelector(foco)?.focus();
+ }
+
+ function animarAgente() { agente.classList.remove('entra'); void agente.offsetWidth; agente.classList.add('entra'); }
+
+ function vender(p, silencioso) {
+  if (p.stock === 0) {
+   perdidas++;
+   nota.hidden = false;
+   nota.textContent = `Se ${perdidas === 1 ? 'ha escapado 1 venta' : `han escapado ${perdidas} ventas`}: un cliente quería ${p.nombre} y no quedaba. Esto es lo que Vencejo intenta evitar.`;
+   p.fila.classList.remove('sacude'); void p.fila.offsetWidth; p.fila.classList.add('sacude');
+   if (!silencioso) decir(`No queda ${p.nombre}. Venta perdida.`);
+   return;
+  }
+  p.stock--; vendidos++;
+  if (!silencioso) decir(`Vendido: ${p.nombre}. Quedan ${p.stock}.`);
+  actualizar();
+ }
+
+ agente.addEventListener('click', ev => {
+  const apr = ev.target.closest('[data-aprobar]'), lle = ev.target.closest('[data-llegada]');
+  if (apr) {
+   const g = borradores().find(x => x.dist === apr.dataset.aprobar);
+   if (!g) return;
+   const d = DISTRIBUIDORAS[g.dist];
+   enCamino.push({ dist: g.dist, lineas: g.lineas, dia: diaLlegada(d.dias) });
+   decir(`Pedido aprobado y enviado a ${d.nombre}.`);
+   actualizar('[data-llegada="' + (enCamino.length - 1) + '"]');
+  } else if (lle) {
+   const e = enCamino.splice(+lle.dataset.llegada, 1)[0];
+   e.lineas.forEach(l => l.p.stock += l.q);
+   decir(`Ha llegado el pedido de ${DISTRIBUIDORAS[e.dist].nombre}. Stock repuesto.`);
+   actualizar();
+   (agente.querySelector('button') || $('sim-dia')).focus();
+  }
+ });
+
+ // Un día de ventas: diez clientes al azar, uno tras otro
+ $('sim-dia').addEventListener('click', async ev => {
+  const btn = ev.currentTarget;
+  btn.disabled = true;
+  const pausa = sinMovimiento.matches ? 0 : 260;
+  for (let i = 0; i < 10; i++) {
+   const p = productos[Math.floor(Math.random() * productos.length)];
+   vender(p, true);
+   if (pausa) await new Promise(r => setTimeout(r, pausa));
+  }
+  btn.disabled = false;
+  decir(`Día simulado: ${vendidos} ventas en total. Revisa lo que propone el agente.`);
+ });
+
+ function reiniciar() {
+  productos = INICIAL.map(p => ({ ...p }));
+  enCamino = []; vendidos = 0; perdidas = 0; firmaAnterior = '';
+  nota.hidden = true;
+  crearFilas();
+  actualizar();
+ }
+ $('sim-reset').addEventListener('click', () => { reiniciar(); decir('Simulador reiniciado.'); });
+ reiniciar();
+}
+
+/* ===== Calculadora ===== */
+{
+ const $ = id => document.getElementById(id);
+ const num = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
+ const eur = v => num.format(v) + ' €';
+ function calcular() {
+  const h = +$('c-horas').value, r = +$('c-roturas').value, t = +$('c-ticket').value;
+  $('o-horas').textContent = h + ' h';
+  $('o-roturas').textContent = r;
+  $('o-ticket').textContent = t + ' €';
+  const horasMes = h * 52 / 12 * 0.6;            // 60 % del tiempo de revisar y pedir
+  const eurosMes = r * t * 0.5;                  // la mitad de las roturas de stock
+  $('r-horas').textContent = num.format(horasMes) + ' h';
+  $('r-euros').textContent = eur(eurosMes);
+  $('r-anual').textContent = eur(eurosMes * 12);
+  const dias = Math.round(horasMes * 12 / 8);
+  $('r-dias').textContent = dias + (dias === 1 ? ' día' : ' días');
+ }
+ ['c-horas', 'c-roturas', 'c-ticket'].forEach(id => $(id).addEventListener('input', calcular));
+ calcular();
 }
 </script>
 </body>
