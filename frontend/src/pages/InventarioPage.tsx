@@ -5,6 +5,7 @@ import EstadoBadge from '../components/EstadoBadge'
 import Modal from '../components/Modal'
 import MovimientoForm from '../components/MovimientoForm'
 import ProductoModal from '../components/ProductoModal'
+import EscanerModal from '../escaner/EscanerModal'
 
 export default function InventarioPage() {
   const [params, setParams] = useSearchParams()
@@ -14,6 +15,7 @@ export default function InventarioPage() {
   const [error, setError] = useState<string | null>(null)
   const [editando, setEditando] = useState<Producto | 'nuevo' | null>(null)
   const [moviendo, setMoviendo] = useState<Producto | null>(null)
+  const [escaneando, setEscaneando] = useState(false)
 
   const cargar = useCallback(() => {
     api.productos({ q: texto, estado }).then(setProductos).catch((e: Error) => setError(e.message))
@@ -37,8 +39,10 @@ export default function InventarioPage() {
       </div>
 
       <div className="filtros">
-        <input type="search" placeholder="Buscar por nombre o SKU…" value={texto} onChange={(e) => setTexto(e.target.value)} />
-        <select value={estado} onChange={(e) => cambiarEstado(e.target.value)}>
+        <input type="search" placeholder="Buscar por nombre, SKU o código…" aria-label="Buscar productos"
+          value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <button type="button" className="boton-secundario" onClick={() => setEscaneando(true)}>Escanear</button>
+        <select value={estado} onChange={(e) => cambiarEstado(e.target.value)} aria-label="Filtrar por estado">
           <option value="">Todos los estados</option>
           <option value="OK">OK</option>
           <option value="BAJO">Stock bajo</option>
@@ -61,7 +65,7 @@ export default function InventarioPage() {
           <tbody>
             {productos.map((p) => (
               <tr key={p.id} className={p.estado !== 'OK' ? `fila-${p.estado.toLowerCase()}` : ''}>
-                <td className="mono">{p.sku}</td>
+                <td className="mono">{p.sku}{p.codigoBarras && <div className="secundario">{p.codigoBarras}</div>}</td>
                 <td>{p.nombre}</td>
                 <td className="secundario">{p.categoria}</td>
                 <td className="num"><strong>{p.stockActual}</strong> <span className="secundario">{p.unidad}</span></td>
@@ -84,6 +88,11 @@ export default function InventarioPage() {
           onCerrar={() => setEditando(null)}
           onGuardado={() => { setEditando(null); cargar() }}
         />
+      )}
+
+      {escaneando && (
+        <EscanerModal titulo="Buscar por código de barras" onCerrar={() => setEscaneando(false)}
+          onCodigo={(c) => setTexto(c)} />
       )}
 
       {moviendo && (

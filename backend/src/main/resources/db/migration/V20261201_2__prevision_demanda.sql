@@ -1,5 +1,5 @@
 -- Predicción de demanda por temporada.
--- Versión con fecha (20261201.1) en vez de V5 para no chocar con otras ramas que añadan migraciones.
+-- Versión con fecha (20261201.2) en vez de V5 para no chocar con otras ramas que añadan migraciones.
 -- Nunca se editan las migraciones ya aplicadas.
 
 -- 1) Índice para sumar las ventas por mes sin leer la tabla entera.

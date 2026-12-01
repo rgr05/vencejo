@@ -54,7 +54,7 @@ export default function TemporadaPage() {
     try {
       for (const a of deshacer) {
         await api.editarProducto(a.id, {
-          sku: '', stockInicial: 0, // no se usan al editar
+          sku: '', stockInicial: 0, codigoBarras: '', // no se usan al editar (el código de barras no cambia)
           nombre: a.nombre, categoria: a.categoria as string, unidad: a.unidad,
           stockMinimo: a.stockMinimo, stockObjetivo: a.stockObjetivo, distribuidoraPreferidaId: a.distribuidoraPreferidaId,
         })

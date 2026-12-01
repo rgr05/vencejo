@@ -59,7 +59,9 @@ Para empezar de cero con los datos de ejemplo: `docker compose down -v` y vuelve
 | GET | `/api/avisos` | Productos en stock bajo (vista `v_stock_bajo`) |
 | GET | `/api/productos?q=&estado=` | Inventario, con búsqueda y filtro `OK`, `BAJO`, `AGOTADO` |
 | POST | `/api/productos` | Alta de producto (el stock inicial se registra como entrada) |
-| PUT | `/api/productos/{id}` | Editar datos y umbrales (no el stock) |
+| PUT | `/api/productos/{id}` | Editar datos y umbrales (no el stock ni el código de barras) |
+| GET | `/api/productos/codigo/{codigo}` | Producto con ese código de barras (404 si no es de ninguno). Lo usa el escáner |
+| PUT | `/api/productos/{id}/codigo-barras` | Asignar o quitar (`null`) el código de barras |
 | GET | `/api/movimientos?productoId=` | Historial de movimientos |
 | POST | `/api/movimientos` | Registrar entrada, salida o ajuste |
 | GET | `/api/distribuidoras` | Distribuidoras simuladas |
@@ -72,6 +74,21 @@ Para empezar de cero con los datos de ejemplo: `docker compose down -v` y vuelve
 | POST | `/api/agente/ejecutar` | Despertar al agente ahora (botón «Revisar stock ahora») |
 | GET | `/api/prevision` | Previsión de cada producto y sugerencia de mínimo/objetivo según la temporada |
 | POST | `/api/prevision/aplicar` | Aceptar sugerencias: `{"productoIds":[1,2]}` (los números se recalculan en el servidor) |
+
+## Lector de códigos de barras
+
+La pantalla **Escanear** (y el botón flotante en el móvil) usa la cámara para vender, recibir mercancía o
+consultar el stock con un par de toques. Escanear el mismo producto otra vez suma una unidad.
+
+- **Sin coste ni servicios externos:** usa el lector nativo del navegador (`BarcodeDetector`, Chrome en Android)
+  y, si no existe (iPhone), la librería libre ZXing, que solo se descarga al abrir el escáner. La imagen nunca sale del móvil.
+- **Lee** EAN-13, EAN-8, UPC-A/E, Code 128, Code 39 e ITF. Un UPC-A se guarda como EAN-13 (con un 0 delante).
+- **Siempre hay alternativa:** escribir el código a mano, o un lector USB/Bluetooth (escriben el código y pulsan Enter).
+- **La cámara exige `https`** (o `localhost`). En Render ya lo es. La cabecera `Permissions-Policy` permite la cámara
+  solo a la propia web, y se apaga al salir de la pantalla o al cambiar de app.
+- **Para probarlo sin productos reales:** abre un producto en el ordenador (Inventario → Editar) y escanea con el móvil
+  la etiqueta que aparece. Los productos de ejemplo usan códigos `200…`, el rango GS1 para etiquetas internas.
+- Si un código no está en el inventario, se puede asignar a un producto existente o crear uno nuevo ya con ese código.
 
 ## Reglas que conviene conocer
 
@@ -137,7 +154,7 @@ El **agente** usa la previsión por su cuenta solo en los picos de temporada (�
 subir: se adelanta a pedir radiadores antes del frío, pero nunca pide menos de lo que configuraste.
 Desactívalo con `PREVISION_EN_AGENTE=false`.
 
-La migración `V20261201_1` añade 4 productos de temporada (radiador, burlete, ventilador, manguera) y 2 años de
+La migración `V20261201_2` añade 4 productos de temporada (radiador, burlete, ventilador, manguera) y 2 años de
 ventas de ejemplo (una fila por producto y semana, con su reposición mensual para que el stock cuadre). Solo se
 generan en una base de datos sin historial anterior.
 
