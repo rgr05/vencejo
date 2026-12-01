@@ -73,7 +73,7 @@ export interface EnlacePortal {
 
 /** La dirección completa que se le pasa a la distribuidora. El secreto va tras "#": nunca llega al servidor. */
 export function urlDelPortal(secreto: string): string {
-  return `${window.location.origin}/portal#${secreto}`
+  return `${window.location.origin}${import.meta.env.BASE_URL}portal#${secreto}`
 }
 
 export interface ResultadoSimulacion {

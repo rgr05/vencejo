@@ -97,7 +97,7 @@ function AvisoConfiguracion() {
   if (esDemo && tienda.permitirReinicio) {
     return (
       <div className="franja-onboarding franja-demo">
-        <span>Estás viendo una ferretería de ejemplo. ¿Lo pruebas con tus productos? Son 5 minutos.</span>
+        <span>Estás viendo una tienda de ejemplo. ¿Lo pruebas con tus productos? Son 5 minutos.</span>
         <Link to="/bienvenida" className="boton-enlace">Configurar mi tienda →</Link>
       </div>
     )
