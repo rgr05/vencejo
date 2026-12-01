@@ -48,7 +48,7 @@ para que la versión de prueba no se quede atrás. El build normal (`npm run bui
 
 ## Cambios habituales
 
-- **Enlace a la demo**: cuando la demo esté en Render, pon su dirección en `DEMO_URL` al final de `index.html`.
+- **Enlace a la demo**: `DEMO_URL` al final de `index.html` apunta a la versión de prueba (`/app/`); vacío = «muy pronto».
   El botón cambia solo a «Abrir la demo».
 - **Lista de espera**: el formulario prepara un correo a `vencejo.app@gmail.com` (coste cero, sin servidor).
   Si más adelante quieres guardar los registros solos, se puede cambiar por un formulario gratuito como Formspree.
