@@ -16,7 +16,7 @@ Para la web de presentación (`web/index.html`) se usa la skill `scroll-web`, no
 - Piensa en el dueño de una tienda pequeña con el móvil en una mano y la otra ocupada. Cada pantalla
   responde a una pregunta («¿qué me falta?», «¿qué pido?») y tiene **una acción principal**.
 - Reutiliza lo que hay: tokens de `src/index.css` (`--tinta`, `--atardecer`, `--cal`, `--radio`,
-  `--ease-out`, `--dur-rapida`), `.boton-grande`, `.boton-secundario`, `.tarjeta`, `.badge-*`, `Modal`.
+  `--ease-out`, `--dur-rapida`), `.boton-grande`, `.boton-secundario`, `.tarjeta`, `.badge-*`, `Modal`, `BarraInferior` (navegación del móvil en `App.tsx`).
   Un solo estilo de botón primario, uno de tarjeta y una escala de radios.
 - Textos: verbo + objeto en los botones («Registrar movimiento», «Aceptar las 4 sugerencias»),
   títulos que nombran la cosa, sin jerga («stock mínimo» → «avisarme al quedar»). Plurales bien
@@ -27,7 +27,7 @@ Para la web de presentación (`web/index.html`) se usa la skill `scroll-web`, no
 | Para qué | Librería | Regla |
 |---|---|---|
 | Iconos | `lucide-react` | Importar icono a icono (`import { Package } from 'lucide-react'`). Siempre con texto al lado o `aria-label` en el botón; el icono lleva `aria-hidden`. |
-| Ventanas y menús | `@radix-ui/react-dialog` | Para modales y hojas inferiores: foco atrapado, fondo inerte, Escape y scroll bloqueado. |
+| Ventanas y menús | `<dialog>` nativo (`components/Modal.tsx`) | Modales y hojas inferiores (`variante="hoja"`): el navegador deja inerte el resto y gestiona Escape. Radix Dialog se probó y pesaba +15,6 kB gzip: solo si hiciera falta algo que el nativo no da (menús con submenús, por ejemplo). |
 | Avisos breves | `sonner` | Solo confirmaciones que también se ven en otro sitio («Movimiento registrado»). Los **errores nunca** van solo en un aviso que se cierra solo: se quedan en la pantalla. Lo que se puede deshacer tiene botón visible y sin prisa. |
 | Gráficos | CSS/SVG propio | Los gráficos de la app son pequeños (12 barras): se hacen a mano. Recharts u otra librería solo si un gráfico necesita ejes, zoom o cientos de puntos, y cargada aparte (`lazy`). |
 
