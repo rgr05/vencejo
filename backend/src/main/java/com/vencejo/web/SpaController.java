@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class SpaController {
 
-    @GetMapping({"/inventario", "/movimientos", "/pedidos", "/distribuidoras", "/escanear", "/portal"})
+    @GetMapping({"/inventario", "/movimientos", "/pedidos", "/temporada", "/distribuidoras", "/escanear", "/portal"})
     public String pantallaDeReact() {
         return "forward:/index.html";
     }

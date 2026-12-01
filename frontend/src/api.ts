@@ -47,6 +47,7 @@ export interface Panel {
   enStockBajo: number
   agotados: number
   pedidosPendientes: number
+  sugerenciasTemporada: number
   avisos: Aviso[]
   ultimosMovimientos: Movimiento[]
 }
@@ -145,6 +146,31 @@ export interface EstadoAgente {
   ultimaEjecucion: ResultadoAgente | null
 }
 
+export type CambioPrevision = 'SUBIR' | 'BAJAR' | 'IGUAL' | 'SIN_DATOS'
+
+export interface Prevision {
+  id: number
+  sku: string
+  nombre: string
+  categoria: string | null
+  unidad: string
+  stockActual: number
+  stockMinimo: number
+  stockObjetivo: number
+  distribuidoraPreferidaId: number | null
+  diasEntrega: number
+  cambio: CambioPrevision
+  minimoSugerido: number
+  objetivoSugerido: number
+  mesClave: string | null
+  ventaPrevistaMes: number
+  conTemporada: boolean
+  /** 100 = un mes normal; 230 = se vende 2,3 veces más */
+  indiceMesClave: number
+  ultimoAnio: { mes: string; etiqueta: string; unidades: number }[]
+  explicacion: string
+}
+
 export interface ProductoForm {
   sku: string
   nombre: string
@@ -237,6 +263,14 @@ export const api = {
 
   rechazarPedido: (id: number) => pedir<Pedido>(`/api/pedidos/${id}/rechazar`, { method: 'POST' }),
 
+  prevision: () => pedir<Prevision[]>('/api/prevision'),
+
+  aplicarPrevision: (productoIds: number[]) =>
+    pedir<{ aplicadas: number; previsiones: Prevision[] }>('/api/prevision/aplicar', {
+      method: 'POST',
+      body: JSON.stringify({ productoIds }),
+    }),
+
   estadoAgente: () => pedir<EstadoAgente>('/api/agente/estado'),
 
   ejecutarAgente: () =>
@@ -247,4 +281,10 @@ export const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currenc
 
 export function formatearFecha(iso: string): string {
   return new Date(iso).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })
+}
+
+/** «1 caja», «3 cajas», «2 pares», «5 ud» (igual que Unidades.java en el backend). */
+export function unidades(cantidad: number, unidad: string): string {
+  if (cantidad === 1 || !unidad || unidad === 'ud' || unidad.length <= 2) return `${cantidad} ${unidad}`
+  return `${cantidad} ${unidad}${'lrndj'.includes(unidad.slice(-1)) ? 'es' : 's'}`
 }
