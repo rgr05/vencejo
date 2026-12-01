@@ -1,22 +1,30 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { api, type Distribuidora, type Producto, type ProductoForm } from '../api'
+import EscanerModal from '../escaner/EscanerModal'
+import EtiquetaEan13 from '../escaner/EtiquetaEan13'
+import { esEan13 } from '../escaner/lector'
 import Modal from './Modal'
 
 interface Props {
   producto: Producto | null // null = alta de un producto nuevo
+  codigoInicial?: string // al dar de alta desde el escáner, el código ya viene puesto
   onCerrar: () => void
   onGuardado: () => void
 }
 
 const vacio: ProductoForm = {
   sku: '', nombre: '', categoria: '', unidad: 'ud',
-  stockInicial: 0, stockMinimo: 0, stockObjetivo: 0, distribuidoraPreferidaId: null,
+  stockInicial: 0, stockMinimo: 0, stockObjetivo: 0, distribuidoraPreferidaId: null, codigoBarras: '',
 }
 
-export default function ProductoModal({ producto, onCerrar, onGuardado }: Props) {
+export default function ProductoModal({ producto, codigoInicial, onCerrar, onGuardado }: Props) {
   const [form, setForm] = useState<ProductoForm>(
-    producto ? { ...producto, categoria: producto.categoria ?? '', stockInicial: 0 } : vacio,
+    producto
+      ? { ...producto, categoria: producto.categoria ?? '', stockInicial: 0, codigoBarras: producto.codigoBarras ?? '' }
+      : { ...vacio, codigoBarras: codigoInicial ?? '' },
   )
+  const [escaneando, setEscaneando] = useState(false)
+  const idCodigo = useId()
   const [distribuidoras, setDistribuidoras] = useState<Distribuidora[]>([])
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
@@ -37,8 +45,15 @@ export default function ProductoModal({ producto, onCerrar, onGuardado }: Props)
     }
     setGuardando(true)
     try {
-      if (producto) await api.editarProducto(producto.id, form)
-      else await api.crearProducto(form)
+      if (producto) {
+        await api.editarProducto(producto.id, form)
+        // El código tiene su propia ruta: solo se envía si ha cambiado
+        if (form.codigoBarras.trim() !== (producto.codigoBarras ?? '')) {
+          await api.asignarCodigoBarras(producto.id, form.codigoBarras.trim() || null)
+        }
+      } else {
+        await api.crearProducto({ ...form, codigoBarras: form.codigoBarras.trim() })
+      }
       onGuardado()
     } catch (err) {
       setError((err as Error).message)
@@ -63,8 +78,19 @@ export default function ProductoModal({ producto, onCerrar, onGuardado }: Props)
         </div>
         <label>
           Nombre
-          <input value={form.nombre} onChange={(e) => cambiar('nombre', e.target.value)} required />
+          <input value={form.nombre} onChange={(e) => cambiar('nombre', e.target.value)} required maxLength={160} />
         </label>
+        <div className="formulario-campo">
+          <label htmlFor={idCodigo}>Código de barras (opcional)</label>
+          <div className="campo-con-boton">
+            <input id={idCodigo} value={form.codigoBarras} onChange={(e) => cambiar('codigoBarras', e.target.value)}
+              maxLength={32} autoComplete="off" spellCheck={false} placeholder="El de la etiqueta del producto" />
+            <button type="button" className="boton-secundario" onClick={() => setEscaneando(true)}>Escanear</button>
+          </div>
+        </div>
+        {producto && esEan13(producto.codigoBarras) && producto.codigoBarras === form.codigoBarras && (
+          <EtiquetaEan13 codigo={producto.codigoBarras} nombre={producto.nombre} />
+        )}
         <div className="fila-2">
           <label>
             Categoría
@@ -105,6 +131,10 @@ export default function ProductoModal({ producto, onCerrar, onGuardado }: Props)
           <button type="submit" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
         </div>
       </form>
+      {escaneando && (
+        <EscanerModal titulo="Escanear el código del producto" onCerrar={() => setEscaneando(false)}
+          onCodigo={(c) => cambiar('codigoBarras', c)} />
+      )}
     </Modal>
   )
 }

@@ -8,7 +8,7 @@ ferretería ficticia («Ferretería El Tornillo») y tres distribuidoras simulad
 | 1. Definir la demo | Hecho |
 | 2. Gestión de stock con avisos de stock bajo | Hecho |
 | 3. Agente de reposición (Ollama) con aprobación del usuario | Hecho |
-| 4. Publicar la demo gratis | Pendiente |
+| 4. Publicar la demo gratis (Neon + Render) | Configurado, ver [DESPLIEGUE.md](DESPLIEGUE.md) |
 
 ## Cómo está hecho
 
@@ -17,7 +17,9 @@ vencejo/
 ├── backend/    API REST en Java 21 + Spring Boot 3 + PostgreSQL
 │   └── src/main/resources/db/migration/   esquema SQL y datos de ejemplo (Flyway)
 ├── frontend/   Pantallas en React + TypeScript (Vite)
-└── docker-compose.yml   PostgreSQL para desarrollar en local
+├── docker-compose.yml   PostgreSQL para desarrollar en local
+├── Dockerfile           imagen única (React + Spring Boot) para publicar
+└── render.yaml          configuración de Render (hosting gratis)
 ```
 
 - El **backend** expone la API en `http://localhost:8080/api/...`.
@@ -52,21 +54,39 @@ Para empezar de cero con los datos de ejemplo: `docker compose down -v` y vuelve
 
 | Método | Ruta | Para qué |
 | --- | --- | --- |
+| GET | `/api/salud` | ¿Está viva la app? (no toca la base de datos; la usa Render) |
 | GET | `/api/panel` | Resumen para la pantalla de inicio |
 | GET | `/api/avisos` | Productos en stock bajo (vista `v_stock_bajo`) |
 | GET | `/api/productos?q=&estado=` | Inventario, con búsqueda y filtro `OK`, `BAJO`, `AGOTADO` |
 | POST | `/api/productos` | Alta de producto (el stock inicial se registra como entrada) |
-| PUT | `/api/productos/{id}` | Editar datos y umbrales (no el stock) |
+| PUT | `/api/productos/{id}` | Editar datos y umbrales (no el stock ni el código de barras) |
+| GET | `/api/productos/codigo/{codigo}` | Producto con ese código de barras (404 si no es de ninguno). Lo usa el escáner |
+| PUT | `/api/productos/{id}/codigo-barras` | Asignar o quitar (`null`) el código de barras |
 | GET | `/api/movimientos?productoId=` | Historial de movimientos |
 | POST | `/api/movimientos` | Registrar entrada, salida o ajuste |
 | GET | `/api/distribuidoras` | Distribuidoras simuladas |
 | POST | `/api/simulacion/dia-de-ventas` | Genera ventas aleatorias (solo demo) |
-| GET | `/api/pedidos?estado=` | Pedidos, con filtro `BORRADOR`, `ENVIADO`, `RECIBIDO`... |
+| GET | `/api/pedidos?estado=` | Los 200 pedidos más recientes, con filtro `BORRADOR`, `ENVIADO`, `RECIBIDO`... |
 | PUT | `/api/pedidos/{id}/lineas` | Cambiar cantidades de un borrador (`0` quita la línea) |
 | POST | `/api/pedidos/{id}/aprobar` | Aprobar y enviar a la distribuidora simulada |
 | POST | `/api/pedidos/{id}/rechazar` | Rechazar un borrador |
 | GET | `/api/agente/estado` | ¿Está Ollama listo? ¿Qué hizo el agente la última vez? |
 | POST | `/api/agente/ejecutar` | Despertar al agente ahora (botón «Revisar stock ahora») |
+
+## Lector de códigos de barras
+
+La pantalla **Escanear** (y el botón flotante en el móvil) usa la cámara para vender, recibir mercancía o
+consultar el stock con un par de toques. Escanear el mismo producto otra vez suma una unidad.
+
+- **Sin coste ni servicios externos:** usa el lector nativo del navegador (`BarcodeDetector`, Chrome en Android)
+  y, si no existe (iPhone), la librería libre ZXing, que solo se descarga al abrir el escáner. La imagen nunca sale del móvil.
+- **Lee** EAN-13, EAN-8, UPC-A/E, Code 128, Code 39 e ITF. Un UPC-A se guarda como EAN-13 (con un 0 delante).
+- **Siempre hay alternativa:** escribir el código a mano, o un lector USB/Bluetooth (escriben el código y pulsan Enter).
+- **La cámara exige `https`** (o `localhost`). En Render ya lo es. La cabecera `Permissions-Policy` permite la cámara
+  solo a la propia web, y se apaga al salir de la pantalla o al cambiar de app.
+- **Para probarlo sin productos reales:** abre un producto en el ordenador (Inventario → Editar) y escanea con el móvil
+  la etiqueta que aparece. Los productos de ejemplo usan códigos `200…`, el rango GS1 para etiquetas internas.
+- Si un código no está en el inventario, se puede asignar a un producto existente o crear uno nuevo ya con ese código.
 
 ## Reglas que conviene conocer
 
@@ -113,6 +133,21 @@ prueba `llama3.2:1b` (más pequeño). Se configura con variables de entorno:
 | `OLLAMA_URL` | `http://localhost:11434` | Dónde escucha Ollama |
 | `OLLAMA_MODELO` | `qwen2.5:3b` | Modelo a usar |
 | `SEGUNDOS_ENTREGA` | `20` | Cuánto tarda la distribuidora simulada en «entregar» |
+
+## Publicarla en internet
+
+La guía paso a paso está en [DESPLIEGUE.md](DESPLIEGUE.md): base de datos gratis en **Neon** y servidor gratis
+en **Render**. En la versión publicada, Spring Boot sirve también las pantallas de React (el `Dockerfile`
+las compila y las mete en `/static`), y el agente funciona en modo «solo reglas».
+
+Para probar la imagen en tu ordenador (con `docker compose up -d` arrancado):
+
+```bash
+docker build -t vencejo .
+docker run -p 8080:8080 -e DB_URL=jdbc:postgresql://host.docker.internal:5432/vencejo vencejo
+```
+
+Y abre `http://localhost:8080`.
 
 ## Pruebas
 

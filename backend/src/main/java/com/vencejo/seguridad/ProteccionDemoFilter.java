@@ -1,0 +1,135 @@
+package com.vencejo.seguridad;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Base64;
+import java.util.Set;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+/**
+ * Protege la demo publicada, que cualquiera con el enlace puede usar.
+ *
+ * 1. CONTRASEÑA OPCIONAL. Si defines las variables de entorno DEMO_USUARIO y DEMO_CLAVE, el navegador
+ *    pide usuario y contraseña al abrir la web (autenticación "Basic" de HTTP, sin pantallas nuevas).
+ *    Si no las defines, la demo sigue abierta como hasta ahora.
+ *    Ojo: Basic solo es seguro sobre HTTPS (Render lo da), porque la contraseña viaja en cada petición.
+ *
+ * 2. LÍMITE DE PETICIONES. Las peticiones que CAMBIAN datos (POST, PUT...) se cuentan por IP y por minuto.
+ *    Así un script no puede llenar la base de datos gratuita de Neon ni tumbar el servidor.
+ *    Las más caras (agente y simulación) tienen un límite más bajo. Leer (GET) no tiene límite.
+ *
+ * /api/salud queda siempre libre: Render la usa para saber si la app está viva.
+ */
+@Component
+@Order(Ordered.HIGHEST_PRECEDENCE + 1)
+public class ProteccionDemoFilter extends OncePerRequestFilter {
+
+    private static final Logger log = LoggerFactory.getLogger(ProteccionDemoFilter.class);
+
+    static final String RUTA_SALUD = "/api/salud";
+    /** Ninguna petición de esta API necesita más de 64 KB: lo demás se rechaza sin leerlo. */
+    static final long MAX_CUERPO_BYTES = 64 * 1024;
+    private static final Set<String> RUTAS_CARAS = Set.of("/api/agente/ejecutar", "/api/simulacion/dia-de-ventas");
+
+    private final byte[] credencialEsperada; // null = sin contraseña
+    private final LimitadorPeticiones escrituras;
+    private final LimitadorPeticiones caras;
+
+    public ProteccionDemoFilter(@Value("${vencejo.demo.usuario:}") String usuario,
+                                @Value("${vencejo.demo.clave:}") String clave,
+                                @Value("${vencejo.demo.escrituras-por-minuto:60}") int escriturasPorMinuto,
+                                @Value("${vencejo.demo.acciones-caras-por-minuto:6}") int carasPorMinuto) {
+        boolean conClave = !usuario.isBlank() && !clave.isBlank();
+        this.credencialEsperada = conClave ? (usuario + ":" + clave).getBytes(StandardCharsets.UTF_8) : null;
+        this.escrituras = new LimitadorPeticiones(escriturasPorMinuto, escriturasPorMinuto * 10);
+        this.caras = new LimitadorPeticiones(carasPorMinuto, carasPorMinuto * 10);
+        log.info("Protección de la demo: contraseña {}, {} cambios/min por IP, {} acciones caras/min por IP",
+                conClave ? "ACTIVADA" : "desactivada (define DEMO_USUARIO y DEMO_CLAVE para activarla)",
+                escriturasPorMinuto, carasPorMinuto);
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
+        String ruta = request.getRequestURI();
+        if (RUTA_SALUD.equals(ruta)) {
+            chain.doFilter(request, response);
+            return;
+        }
+        if (credencialEsperada != null && !credencialCorrecta(request.getHeader("Authorization"))) {
+            response.setHeader("WWW-Authenticate", "Basic realm=\"Vencejo\", charset=\"UTF-8\"");
+            responder(response, HttpServletResponse.SC_UNAUTHORIZED, "Hace falta usuario y contraseña para usar la demo.");
+            return;
+        }
+        if (request.getContentLengthLong() > MAX_CUERPO_BYTES) {
+            responder(response, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE, "La petición es demasiado grande.");
+            return;
+        }
+        if (!esLectura(request.getMethod())) {
+            String ip = ipDelCliente(request);
+            boolean permitido = RUTAS_CARAS.contains(ruta) ? caras.permitir(ip) && escrituras.permitir(ip)
+                                                           : escrituras.permitir(ip);
+            if (!permitido) {
+                log.warn("Límite de peticiones superado: {} {} desde {}", request.getMethod(), ruta, ip);
+                response.setHeader("Retry-After", "60");
+                responder(response, 429, "Demasiadas acciones seguidas. Espera un minuto y vuelve a intentarlo.");
+                return;
+            }
+        }
+        chain.doFilter(request, response);
+    }
+
+    private static boolean esLectura(String metodo) {
+        return "GET".equals(metodo) || "HEAD".equals(metodo) || "OPTIONS".equals(metodo);
+    }
+
+    /** Compara en tiempo constante (MessageDigest.isEqual) para no dar pistas a quien prueba contraseñas. */
+    boolean credencialCorrecta(String cabecera) {
+        if (cabecera == null || !cabecera.regionMatches(true, 0, "Basic ", 0, 6)) {
+            return false;
+        }
+        try {
+            byte[] recibida = Base64.getDecoder().decode(cabecera.substring(6).trim());
+            return MessageDigest.isEqual(recibida, credencialEsperada);
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    /**
+     * En Render la petición llega a través de su proxy, así que la IP "real" del visitante viene en una
+     * cabecera. Si no hay ninguna (en local), se usa la de la conexión. Un atacante podría falsear
+     * X-Forwarded-For para estrenar IP en cada petición: para eso está el límite global del limitador.
+     */
+    static String ipDelCliente(HttpServletRequest request) {
+        String ip = request.getHeader("True-Client-IP");
+        if (ip == null || ip.isBlank()) {
+            String reenviada = request.getHeader("X-Forwarded-For");
+            ip = reenviada == null ? null : reenviada.split(",")[0];
+        }
+        if (ip == null || ip.isBlank()) {
+            ip = request.getRemoteAddr();
+        }
+        ip = ip.strip();
+        return ip.length() > 64 ? ip.substring(0, 64) : ip;
+    }
+
+    private static void responder(HttpServletResponse response, int estado, String mensaje) throws IOException {
+        response.setStatus(estado);
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write("{\"mensaje\":\"" + mensaje + "\"}");
+    }
+}

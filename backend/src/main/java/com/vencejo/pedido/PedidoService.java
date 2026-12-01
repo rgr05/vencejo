@@ -2,9 +2,11 @@ package com.vencejo.pedido;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,6 +15,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.vencejo.comun.NoEncontradoException;
 import com.vencejo.comun.ReglaNegocioException;
 import com.vencejo.distribuidora.CatalogoRepository;
+import com.vencejo.distribuidora.CatalogoRepository.ClaveOferta;
 import com.vencejo.distribuidora.DistribuidoraSimulada;
 import com.vencejo.distribuidora.OfertaCatalogo;
 import com.vencejo.movimiento.StockService;
@@ -30,6 +33,8 @@ import com.vencejo.producto.Producto;
 public class PedidoService {
 
     private static final Logger log = LoggerFactory.getLogger(PedidoService.class);
+    /** La pantalla de pedidos enseña como mucho los más recientes; el historial completo no hace falta. */
+    static final int MAX_PEDIDOS_LISTA = 200;
 
     private final PedidoRepository repository;
     private final CatalogoRepository catalogo;
@@ -48,8 +53,12 @@ public class PedidoService {
 
     @Transactional(readOnly = true)
     public List<PedidoResponse> listar(EstadoPedido estado) {
-        List<Pedido> pedidos = estado == null ? repository.todosRecientes() : repository.porEstado(estado);
-        return pedidos.stream().map(this::aRespuesta).toList();
+        PageRequest pagina = PageRequest.of(0, MAX_PEDIDOS_LISTA);
+        List<Pedido> pedidos = estado == null ? repository.todosRecientes(pagina) : repository.porEstado(estado, pagina);
+        // Los lotes de todas las líneas en una consulta, en vez de una por línea
+        Map<ClaveOferta, Integer> lotes = catalogo.lotesDe(
+                pedidos.stream().map(p -> p.getDistribuidora().getId()).distinct().toList());
+        return pedidos.stream().map(p -> aRespuesta(p, lotes)).toList();
     }
 
     @Transactional(readOnly = true)
@@ -141,10 +150,16 @@ public class PedidoService {
     }
 
     private PedidoResponse aRespuesta(Pedido p) {
+        return aRespuesta(p, catalogo.lotesDe(List.of(p.getDistribuidora().getId())));
+    }
+
+    private PedidoResponse aRespuesta(Pedido p, Map<ClaveOferta, Integer> lotes) {
+        Long distribuidoraId = p.getDistribuidora().getId();
         List<LineaResponse> lineas = p.getLineas().stream().map(l -> {
             Producto prod = l.getProducto();
+            int lote = lotes.getOrDefault(new ClaveOferta(distribuidoraId, prod.getId()), 1);
             return new LineaResponse(l.getId(), prod.getId(), prod.getSku(), prod.getNombre(), prod.getUnidad(),
-                    l.getCantidad(), loteDe(p, l), l.getPrecioUnitario(), l.getSubtotal(),
+                    l.getCantidad(), lote, l.getPrecioUnitario(), l.getSubtotal(),
                     prod.getStockActual(), prod.getStockMinimo(), prod.getStockObjetivo());
         }).toList();
         LocalDateTime entregaPrevista = p.getEnviadoEn() == null ? null : p.getEnviadoEn().plus(distribuidora.tiempoDeEntrega());

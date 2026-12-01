@@ -30,6 +30,20 @@ public class AvisoRepository {
                 .list();
     }
 
+    /** Recuentos del panel calculados por PostgreSQL: no hace falta traer todos los productos a Java. */
+    public record Recuento(int total, int bajos, int agotados) {}
+
+    public Recuento contarProductos() {
+        return jdbc.sql("""
+                SELECT count(*) AS total,
+                       count(*) FILTER (WHERE stock_actual <= stock_minimo) AS bajos,
+                       count(*) FILTER (WHERE stock_actual = 0) AS agotados
+                FROM producto
+                """)
+                .query(Recuento.class)
+                .single();
+    }
+
     public int pedidosPendientesDeAprobar() {
         return jdbc.sql("SELECT count(*) FROM pedido WHERE estado = 'BORRADOR'")
                 .query(Integer.class)
