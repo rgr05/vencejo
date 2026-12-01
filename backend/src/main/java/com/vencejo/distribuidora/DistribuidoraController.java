@@ -2,6 +2,7 @@ package com.vencejo.distribuidora;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -26,16 +27,22 @@ public class DistribuidoraController {
 
     @GetMapping
     public List<DistribuidoraResponse> listar() {
+        Map<Long, Integer> productos = contarCatalogos();
         return repository.findAll(Sort.by("nombre")).stream()
                 .map(d -> new DistribuidoraResponse(d.getId(), d.getNombre(), d.getEmail(), d.getTelefono(),
-                        d.getPedidoMinimo(), d.getDiasEntrega(), contarCatalogo(d.getId())))
+                        d.getPedidoMinimo(), d.getDiasEntrega(), productos.getOrDefault(d.getId(), 0)))
                 .toList();
     }
 
-    private int contarCatalogo(Long distribuidoraId) {
-        return jdbc.sql("SELECT count(*) FROM catalogo_distribuidora WHERE distribuidora_id = ?")
-                .param(distribuidoraId)
-                .query(Integer.class)
-                .single();
+    /**
+     * Cuántos productos tiene cada distribuidora, en UNA consulta con GROUP BY.
+     * Antes se hacía una consulta por distribuidora (el problema "N+1": 1 lista + N recuentos).
+     */
+    private Map<Long, Integer> contarCatalogos() {
+        return jdbc.sql("SELECT distribuidora_id, count(*) AS n FROM catalogo_distribuidora GROUP BY distribuidora_id")
+                .query((fila, i) -> Map.entry(fila.getLong("distribuidora_id"), fila.getInt("n")))
+                .list()
+                .stream()
+                .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 }

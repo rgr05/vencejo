@@ -40,6 +40,26 @@ public class CatalogoRepository {
                 .collect(Collectors.groupingBy(OfertaCatalogo::productoId));
     }
 
+    /** Clave para buscar el lote de un producto en una distribuidora. */
+    public record ClaveOferta(Long distribuidoraId, Long productoId) {}
+
+    /**
+     * Tamaño de lote de todos los productos de esas distribuidoras, en una sola consulta.
+     * Sirve para pintar una lista de pedidos sin preguntar a la base de datos línea por línea.
+     */
+    public Map<ClaveOferta, Integer> lotesDe(Collection<Long> distribuidoraIds) {
+        if (distribuidoraIds.isEmpty()) {
+            return Map.of();
+        }
+        return jdbc.sql(SELECT_OFERTAS + " AND d.id IN (:ids)")
+                .param("ids", distribuidoraIds)
+                .query(OfertaCatalogo.class)
+                .list()
+                .stream()
+                .collect(Collectors.toMap(o -> new ClaveOferta(o.distribuidoraId(), o.productoId()),
+                        OfertaCatalogo::unidadesPorLote));
+    }
+
     public Optional<OfertaCatalogo> oferta(Long distribuidoraId, Long productoId) {
         return jdbc.sql(SELECT_OFERTAS + " AND d.id = :dist AND c.producto_id = :prod")
                 .param("dist", distribuidoraId)

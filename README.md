@@ -54,6 +54,7 @@ Para empezar de cero con los datos de ejemplo: `docker compose down -v` y vuelve
 
 | Método | Ruta | Para qué |
 | --- | --- | --- |
+| GET | `/api/salud` | ¿Está viva la app? (no toca la base de datos; la usa Render) |
 | GET | `/api/panel` | Resumen para la pantalla de inicio |
 | GET | `/api/avisos` | Productos en stock bajo (vista `v_stock_bajo`) |
 | GET | `/api/productos?q=&estado=` | Inventario, con búsqueda y filtro `OK`, `BAJO`, `AGOTADO` |
@@ -63,7 +64,7 @@ Para empezar de cero con los datos de ejemplo: `docker compose down -v` y vuelve
 | POST | `/api/movimientos` | Registrar entrada, salida o ajuste |
 | GET | `/api/distribuidoras` | Distribuidoras simuladas |
 | POST | `/api/simulacion/dia-de-ventas` | Genera ventas aleatorias (solo demo) |
-| GET | `/api/pedidos?estado=` | Pedidos, con filtro `BORRADOR`, `ENVIADO`, `RECIBIDO`... |
+| GET | `/api/pedidos?estado=` | Los 200 pedidos más recientes, con filtro `BORRADOR`, `ENVIADO`, `RECIBIDO`... |
 | PUT | `/api/pedidos/{id}/lineas` | Cambiar cantidades de un borrador (`0` quita la línea) |
 | POST | `/api/pedidos/{id}/aprobar` | Aprobar y enviar a la distribuidora simulada |
 | POST | `/api/pedidos/{id}/rechazar` | Rechazar un borrador |

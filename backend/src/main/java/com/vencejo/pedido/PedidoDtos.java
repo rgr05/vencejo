@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -28,7 +29,7 @@ public final class PedidoDtos {
                                  LocalDateTime entregaPrevista, List<LineaResponse> lineas) {}
 
     /** Cambio de cantidad de una línea. Con cantidad 0 la línea se quita del pedido. */
-    public record CambioLinea(@NotNull Long lineaId, @Min(0) int cantidad) {}
+    public record CambioLinea(@NotNull Long lineaId, @Min(0) @Max(com.vencejo.producto.ProductoDtos.MAX_STOCK) int cantidad) {}
 
     public record EditarLineasRequest(@NotEmpty List<@Valid CambioLinea> cambios) {}
 }

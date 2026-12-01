@@ -5,16 +5,17 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     @Query("select p from Pedido p join fetch p.distribuidora order by p.creadoEn desc, p.id desc")
-    List<Pedido> todosRecientes();
+    List<Pedido> todosRecientes(Pageable pagina);
 
     @Query("select p from Pedido p join fetch p.distribuidora where p.estado = :estado order by p.creadoEn desc, p.id desc")
-    List<Pedido> porEstado(EstadoPedido estado);
+    List<Pedido> porEstado(EstadoPedido estado, Pageable pagina);
 
     Optional<Pedido> findByDistribuidoraIdAndEstadoAndOrigen(Long distribuidoraId, EstadoPedido estado, OrigenPedido origen);
 
