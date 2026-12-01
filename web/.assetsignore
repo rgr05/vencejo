@@ -1,0 +1,3 @@
+# No se publica mientras Vencejo esté en desarrollo (decisión de Raúl, 1/12/2026).
+# La carpeta app/ se sigue generando con `npm run build:demo` para probarla en local.
+app
