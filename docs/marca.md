@@ -8,7 +8,7 @@ Guía corta para que la app, la web y las redes hablen el mismo idioma visual.
 
 El vencejo es el pájaro que pasa hasta diez meses volando sin posarse y que vuelve cada primavera a los mismos tejados del barrio. Vencejo hace lo mismo con el stock de una tienda pequeña: lo vigila sin descanso y vuelve a llenarlo. El sol de atardecer del símbolo recuerda las tardes de verano en las que se les ve volar sobre las casas.
 
-Lema principal: **Tu tienda no para. Tu stock, tampoco.**
+Lema principal: **Lo que necesitas, siempre a mano.** Vale tanto para una tienda como para casa.
 
 ## Logo
 
