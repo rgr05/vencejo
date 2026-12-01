@@ -35,6 +35,17 @@ y *Deploy command* `npx wrangler deploy`.
 A partir de ahí, cada cambio que llegue a `main` se publica solo. Las ramas y los PR también reciben
 una dirección de vista previa propia.
 
+## Versión de prueba de la app (`/app/`)
+
+En https://vencejo.vencejo-app.workers.dev/app/ está la app completa (panel, escáner, pedidos, temporada,
+portal de distribuidoras, asistente de bienvenida) con datos de ejemplo de un ultramarinos.
+No tiene servidor: la API la responde el propio navegador (`frontend/src/demo/`) y lo que hace cada persona
+se guarda solo en su navegador. La franja de arriba lo explica y permite empezar de nuevo.
+
+Se genera desde `frontend/` con `npm run build:demo`, que deja los archivos en `web/app/` (se suben al
+repositorio porque Cloudflare publica `web/` tal cual). **Vuelve a ejecutarlo tras cambiar el frontend**
+para que la versión de prueba no se quede atrás. El build normal (`npm run build`) no incluye nada de la demo.
+
 ## Cambios habituales
 
 - **Enlace a la demo**: cuando la demo esté en Render, pon su dirección en `DEMO_URL` al final de `index.html`.

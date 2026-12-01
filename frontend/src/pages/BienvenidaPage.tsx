@@ -42,7 +42,7 @@ export default function BienvenidaPage() {
 
   if (!tienda) return <p className="cargando">Cargando…</p>
 
-  // Con la ferretería de ejemplo todo está "hecho", pero no lo has hecho tú: no marcamos nada.
+  // Con la tienda de ejemplo todo está "hecho", pero no lo has hecho tú: no marcamos nada.
   const p = tienda.progreso
   const hecho = tienda.datos.esDemo ? PASOS.map(() => false) : [
     true,

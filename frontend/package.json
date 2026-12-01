@@ -8,6 +8,9 @@
     "dev": "vite",
     "prebuild": "node scripts/copiar-ocr.mjs",
     "build": "tsc -b && vite build",
+    "prebuild:demo": "node scripts/copiar-ocr.mjs",
+    "build:demo": "tsc -b && vite build --mode demo && node scripts/rutas-demo.mjs",
+    "dev:demo": "vite --mode demo",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/albaran.test.ts"

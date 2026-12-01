@@ -1,0 +1,14 @@
+/* Franja de la versión de prueba. Texto blanco sobre terracota oscuro: contraste 5:1 (WCAG AA). */
+.banda-demo {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 14px;
+  background: #b4461c; color: #fff; padding: 8px 16px; font-size: .9rem; text-align: center;
+}
+.banda-demo p { margin: 0; }
+.banda-demo-acciones { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.banda-demo button {
+  font: inherit; font-weight: 700; color: #16233f; background: #fff; border: 2px solid #fff;
+  border-radius: 8px; padding: 6px 12px; cursor: pointer; min-height: 40px;
+}
+.banda-demo button.secundario { background: transparent; color: #fff; }
+.banda-demo button:focus-visible { outline: 3px solid #16233f; outline-offset: 2px; }
+@media (pointer: coarse) { .banda-demo button { min-height: 44px; } }
