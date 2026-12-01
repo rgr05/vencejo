@@ -1,0 +1,16 @@
+# Base de datos PostgreSQL para desarrollar en local.
+# Arranca con:  docker compose up -d
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: vencejo
+      POSTGRES_USER: vencejo
+      POSTGRES_PASSWORD: vencejo
+    ports:
+      - "5432:5432"
+    volumes:
+      - vencejo-datos:/var/lib/postgresql/data
+
+volumes:
+  vencejo-datos:
