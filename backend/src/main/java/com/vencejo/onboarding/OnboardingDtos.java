@@ -4,8 +4,10 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import com.vencejo.onboarding.LectorCsvProductos.Fila;
+import com.vencejo.producto.ProductoDtos;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
@@ -43,20 +45,22 @@ public final class OnboardingDtos {
                                        List<String> columnasIgnoradas, int validas, int conErrores,
                                        int creados, List<String> distribuidorasNuevas) {}
 
-    public record Umbral(@NotNull Long productoId, @Min(0) int stockMinimo, @Min(0) int stockObjetivo) {}
+    public record Umbral(@NotNull Long productoId,
+                         @Min(0) @Max(ProductoDtos.MAX_STOCK) int stockMinimo,
+                         @Min(0) @Max(ProductoDtos.MAX_STOCK) int stockObjetivo) {}
 
-    public record UmbralesRequest(@NotNull @Size(max = 2000) List<@Valid Umbral> umbrales) {}
+    public record UmbralesRequest(@NotNull @Size(max = 1000) List<@Valid Umbral> umbrales) {}
 
     public record NuevaDistribuidora(
             @NotBlank @Size(max = 120) String nombre,
             @Email @Size(max = 160) String email,
             @Size(max = 30) String telefono,
-            @DecimalMin("0") BigDecimal pedidoMinimo,
+            @DecimalMin("0") @DecimalMax("99999999") BigDecimal pedidoMinimo,
             @Min(0) @Max(60) int diasEntrega) {}
 
     public record AsignacionCatalogo(@NotNull Long productoId, @NotNull Long distribuidoraId,
-                                     @NotNull @DecimalMin("0") BigDecimal precioUnitario,
-                                     @Min(1) int unidadesPorLote) {}
+                                     @NotNull @DecimalMin("0") @DecimalMax("99999999") BigDecimal precioUnitario,
+                                     @Min(1) @Max(10_000) int unidadesPorLote) {}
 
-    public record CatalogoRequest(@NotNull @Size(max = 2000) List<@Valid AsignacionCatalogo> asignaciones) {}
+    public record CatalogoRequest(@NotNull @Size(max = 1000) List<@Valid AsignacionCatalogo> asignaciones) {}
 }

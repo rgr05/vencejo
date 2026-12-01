@@ -32,7 +32,8 @@ La hace `LectorCsvProductos` (con tests en `LectorCsvProductosTest`):
   se salta al importar.
 - Si una fila trae una **distribuidora que no existe**, se crea sola (por nombre) y se guarda el precio y el lote.
 - El navegador prueba a leer el archivo como UTF-8 y, si falla, como windows-1252 (los CSV de Excel antiguos).
-- Límites: 1 MB y 2.000 productos por importación.
+- Límites: 64 KB por archivo (unos 500-800 productos; si es más grande, se divide en varios) y el tope de productos
+  de la demo (`MAX_PRODUCTOS`, 1.000). «Empezar» cuenta como acción cara en el límite anti-abusos.
 
 La plantilla que se descarga lleva ejemplos según el tipo de negocio elegido en el paso 1.
 

@@ -110,7 +110,11 @@ Render comprueba que la app está viva llamando a `/api/salud`, que responde sin
 
 ## Volver a los datos de ejemplo
 
-Cuando la demo se haya llenado de ventas y pedidos de las pruebas:
+Cuando la demo se haya llenado de ventas y pedidos de las pruebas, lo más fácil es abrir **`/bienvenida`** en la
+web y pulsar **«Ver la demo con la ferretería»**: vacía las tablas y vuelve a cargar el ejemplo en un segundo.
+(Si pusiste `PERMITIR_REINICIO=false`, ese botón no aparece.)
+
+Si prefieres hacerlo desde la base de datos:
 
 1. En Neon, abre **SQL Editor** y ejecuta:
 

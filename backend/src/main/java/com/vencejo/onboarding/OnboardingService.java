@@ -42,20 +42,23 @@ import com.vencejo.producto.ProductoService;
 @Service
 public class OnboardingService {
 
-    /** Cuánto texto aceptamos al importar (≈ 1 MB): sobra para 2.000 productos. */
-    static final int MAX_CARACTERES_CSV = 1_000_000;
+    /** Cuánto texto aceptamos al importar. El filtro de la demo ya corta las peticiones de más de 64 KB. */
+    static final int MAX_CARACTERES_CSV = 64 * 1024;
 
     private final JdbcClient jdbc;
     private final DataSource dataSource;
     private final ProductoService productoService;
     private final boolean permitirReinicio;
+    private final long maxProductos;
 
     public OnboardingService(JdbcClient jdbc, DataSource dataSource, ProductoService productoService,
-                             @Value("${vencejo.onboarding.permitir-reinicio:true}") boolean permitirReinicio) {
+                             @Value("${vencejo.onboarding.permitir-reinicio:true}") boolean permitirReinicio,
+                             @Value("${vencejo.demo.max-productos:1000}") long maxProductos) {
         this.jdbc = jdbc;
         this.dataSource = dataSource;
         this.productoService = productoService;
         this.permitirReinicio = permitirReinicio;
+        this.maxProductos = maxProductos;
     }
 
     // ---------- La tienda ----------
@@ -140,7 +143,7 @@ public class OnboardingService {
     @Transactional
     public ResultadoImportacion importar(String csv, boolean confirmar) {
         if (csv != null && csv.length() > MAX_CARACTERES_CSV) {
-            throw new IllegalArgumentException("El archivo es demasiado grande (máximo 1 MB)");
+            throw new IllegalArgumentException("El archivo es demasiado grande: divídelo en varios de unos 500 productos");
         }
         LectorCsvProductos.Resultado lectura = LectorCsvProductos.leer(csv);
         List<Fila> filas = completarSkus(lectura.filas());
@@ -151,6 +154,11 @@ public class OnboardingService {
                     validas, filas.size() - validas, 0, List.of());
         }
 
+        long actuales = jdbc.sql("SELECT count(*) FROM producto").query(Long.class).single();
+        if (actuales + validas > maxProductos) {
+            throw new ReglaNegocioException("Con estos " + validas + " tendrías " + (actuales + validas)
+                    + " productos y el máximo es " + maxProductos);
+        }
         Map<String, Long> distribuidoras = distribuidorasPorNombre();
         List<String> distribuidorasNuevas = new ArrayList<>();
         int creados = 0;

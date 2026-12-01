@@ -42,7 +42,9 @@ public class ProteccionDemoFilter extends OncePerRequestFilter {
     static final String RUTA_SALUD = "/api/salud";
     /** Ninguna petición de esta API necesita más de 64 KB: lo demás se rechaza sin leerlo. */
     static final long MAX_CUERPO_BYTES = 64 * 1024;
-    private static final Set<String> RUTAS_CARAS = Set.of("/api/agente/ejecutar", "/api/simulacion/dia-de-ventas");
+    /** Las más costosas. «Empezar» (asistente de bienvenida) vacía o recarga todas las tablas. */
+    private static final Set<String> RUTAS_CARAS = Set.of("/api/agente/ejecutar", "/api/simulacion/dia-de-ventas",
+            "/api/onboarding/empezar");
 
     private final byte[] credencialEsperada; // null = sin contraseña
     private final LimitadorPeticiones escrituras;

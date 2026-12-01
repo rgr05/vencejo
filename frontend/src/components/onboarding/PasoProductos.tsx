@@ -116,6 +116,12 @@ function Importador({ onImportado, onPlantilla }: { onImportado: () => void; onP
   }
 
   async function revisar(csv = texto) {
+    // El servidor rechaza peticiones de más de 64 KB: avisamos antes con un mensaje que se entienda
+    if (new Blob([csv]).size > 64 * 1024) {
+      setVista(null)
+      setError('El archivo es demasiado grande para importarlo de una vez. Divídelo en varios de unos 500 productos.')
+      return
+    }
     setOcupado(true)
     setError(null)
     setHecho(null)

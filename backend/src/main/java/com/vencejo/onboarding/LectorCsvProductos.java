@@ -10,6 +10,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import com.vencejo.producto.ProductoDtos;
+
 /**
  * Convierte el texto de un CSV (o lo que se pega al copiar columnas de Excel) en filas de productos.
  *
@@ -24,7 +26,7 @@ import java.util.Set;
  */
 public final class LectorCsvProductos {
 
-    public static final int MAX_FILAS = 2000;
+    public static final int MAX_FILAS = 1000;
 
     /** Columnas que entendemos y los nombres con los que pueden venir en la cabecera. */
     enum Columna {
@@ -150,8 +152,8 @@ public final class LectorCsvProductos {
         String distribuidora = recortar(texto(valores, pos, Columna.DISTRIBUIDORA), 120);
         BigDecimal precio = precio(texto(valores, pos, Columna.PRECIO), errores);
         int lote = entero(valores, pos, Columna.LOTE, "lote", errores, 1);
-        if (lote < 1) {
-            errores.add("El lote debe ser 1 o más");
+        if (lote < 1 || lote > 10_000) {
+            errores.add("El lote debe estar entre 1 y 10.000");
         }
         if (distribuidora != null && precio == null) {
             errores.add("Indica el precio de compra para la distribuidora " + distribuidora);
@@ -247,6 +249,10 @@ public final class LectorCsvProductos {
                 errores.add("El " + nombre + " no puede ser negativo");
                 return null;
             }
+            if (entero > ProductoDtos.MAX_STOCK) {
+                errores.add("El " + nombre + " " + entero + " es demasiado grande");
+                return null;
+            }
             return entero;
         } catch (NumberFormatException | ArithmeticException e) {
             errores.add("El " + nombre + " «" + v + "» no es un número entero");
@@ -266,6 +272,10 @@ public final class LectorCsvProductos {
         limpio = limpio.replace(',', '.');
         try {
             BigDecimal precio = new BigDecimal(limpio).setScale(2, java.math.RoundingMode.HALF_UP);
+            if (precio.compareTo(new BigDecimal("99999999")) > 0) {
+                errores.add("El precio «" + v + "» es demasiado grande");
+                return null;
+            }
             if (precio.signum() < 0) {
                 errores.add("El precio no puede ser negativo");
                 return null;
