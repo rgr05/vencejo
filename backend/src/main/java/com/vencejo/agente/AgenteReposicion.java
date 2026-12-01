@@ -60,6 +60,8 @@ public class AgenteReposicion {
     private final int horasRespetarRechazo;
     private final PrevisionService prevision;
     private final boolean usarPrevision;
+    /** Tiempo máximo que una ejecución dedica a preguntar a Ollama; pasado ese tiempo sigue solo con reglas. */
+    private final long presupuestoIaNanos;
 
     private volatile ResultadoAgente ultimaEjecucion;
 
@@ -69,7 +71,8 @@ public class AgenteReposicion {
                             @Value("${vencejo.agente.modo:ollama}") String modo,
                             @Value("${vencejo.agente.horas-respetar-rechazo:24}") int horasRespetarRechazo,
                             PrevisionService prevision,
-                            @Value("${vencejo.prevision.usar-en-agente:true}") boolean usarPrevision) {
+                            @Value("${vencejo.prevision.usar-en-agente:true}") boolean usarPrevision,
+                            @Value("${vencejo.agente.ollama.presupuesto-segundos:90}") long presupuestoIaSegundos) {
         this.avisos = avisos;
         this.pedidos = pedidos;
         this.catalogo = catalogo;
@@ -82,6 +85,7 @@ public class AgenteReposicion {
         this.horasRespetarRechazo = horasRespetarRechazo;
         this.prevision = prevision;
         this.usarPrevision = usarPrevision;
+        this.presupuestoIaNanos = presupuestoIaSegundos * 1_000_000_000L;
     }
 
     public boolean iaActivada() {
@@ -121,6 +125,12 @@ public class AgenteReposicion {
             avisoModo = "El agente está configurado en modo solo reglas.";
         }
 
+        // Con Ollama lento cada pregunta puede tardar hasta el timeout, y hay una por producto dudoso y otra
+        // por borrador. Sin tope, una ejecución podía durar muchos minutos y ocupar los hilos de las tareas
+        // programadas (p. ej. las entregas). Pasado el presupuesto, el resto se hace solo con reglas.
+        long limiteIa = System.nanoTime() + presupuestoIaNanos;
+        boolean iaAgotada = false;
+
         // 2 y 3. Calcular cantidades y elegir distribuidora
         Map<Long, List<OfertaCatalogo>> ofertas = catalogo.ofertasPara(pendientes.stream().map(AvisoStock::id).toList());
         List<String> sinDistribuidora = new ArrayList<>();
@@ -132,6 +142,10 @@ public class AgenteReposicion {
                 continue;
             }
             Eleccion eleccion = PlanificadorReposicion.elegirPorReglas(aviso, candidatos);
+            if (usarIA && System.nanoTime() > limiteIa) {
+                usarIA = false;
+                iaAgotada = true;
+            }
             if (eleccion.hayQueDecidir() && usarIA) {
                 eleccion = ia.elegirDistribuidora(aviso, candidatos).orElse(eleccion);
             }
@@ -148,6 +162,10 @@ public class AgenteReposicion {
         for (List<LineaPropuesta> lineas : porDistribuidora.values()) {
             String explicacion = null;
             String autor = "Reglas";
+            if (usarIA && System.nanoTime() > limiteIa) {
+                usarIA = false;
+                iaAgotada = true;
+            }
             if (usarIA) {
                 explicacion = ia.redactarExplicacion(lineas).orElse(null);
                 if (explicacion != null) {
@@ -167,11 +185,14 @@ public class AgenteReposicion {
                 fallos.add("No he podido preparar el pedido para " + quien + ": " + motivo);
             }
         }
-        if (!fallos.isEmpty()) {
-            avisoModo = String.join(" ", avisoModo == null ? fallos : prepend(avisoModo, fallos));
+        if (iaAgotada) {
+            avisoModo = "Ollama iba muy lento: he terminado esta revisión solo con reglas.";
         }
         if (usarIA && !porDistribuidora.isEmpty() && !iaRedactoAlgo) {
             avisoModo = "Ollama no ha dado una respuesta útil (error, tiempo agotado o texto descartado): he usado las explicaciones de las reglas.";
+        }
+        if (!fallos.isEmpty()) {
+            avisoModo = String.join(" ", avisoModo == null ? fallos : prepend(avisoModo, fallos));
         }
 
         ResultadoAgente resultado = new ResultadoAgente(disparador, LocalDateTime.now(),

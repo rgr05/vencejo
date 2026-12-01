@@ -5,6 +5,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -72,7 +74,7 @@ class AgenteReposicionFallosTest {
 
         AgenteReposicion agente = new AgenteReposicion(avisos, pedidos, catalogo, distribuidoras, productos,
                 mock(AsistenteIA.class), mock(ClienteOllama.class), transaccion, "reglas", 24,
-                mock(PrevisionService.class), false);
+                mock(PrevisionService.class), false, 90);
 
         ResultadoAgente r = agente.ejecutar("prueba");
 
@@ -80,5 +82,35 @@ class AgenteReposicionFallosTest {
         assertThat(r.lineasPropuestas()).isEqualTo(1);
         assertThat(r.avisoModo()).contains("No he podido preparar el pedido para Cara");
         assertThat(agente.ultimaEjecucion()).isSameAs(r);             // y queda registrada la ejecución
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void conOllamaLentoSeAcabaElPresupuestoYSigueSoloConReglas() {
+        AvisoRepository avisos = mock(AvisoRepository.class);
+        PedidoRepository pedidos = mock(PedidoRepository.class);
+        CatalogoRepository catalogo = mock(CatalogoRepository.class);
+        TransactionTemplate transaccion = mock(TransactionTemplate.class);
+        ClienteOllama ollama = mock(ClienteOllama.class);
+        AsistenteIA ia = mock(AsistenteIA.class);
+        when(ollama.estado()).thenReturn(new ClienteOllama.EstadoOllama("http://x", "m", true, true));
+        when(avisos.stockBajo()).thenReturn(List.of(new AvisoStock(2L, "B", "Tornillos", "X", "ud", 1, 5, 15, 14, null)));
+        when(pedidos.productosEnPedidosAbiertos()).thenReturn(Set.of());
+        when(pedidos.productosRechazadosDesde(any())).thenReturn(Set.of());
+        when(catalogo.ofertasPara(anyList())).thenReturn(Map.of(2L, List.of(
+                new OfertaCatalogo(2L, 20L, "Una", new BigDecimal("4.20"), 1, 2, BigDecimal.ZERO),
+                new OfertaCatalogo(2L, 30L, "Otra", new BigDecimal("4.30"), 1, 2, BigDecimal.ZERO))));
+        doAnswer(inv -> null).when(transaccion).executeWithoutResult(any(Consumer.class));
+
+        // Presupuesto 0: no da tiempo a ninguna pregunta al LLM
+        AgenteReposicion agente = new AgenteReposicion(avisos, pedidos, catalogo, mock(DistribuidoraRepository.class),
+                mock(ProductoRepository.class), ia, ollama, transaccion, "ollama", 24, mock(PrevisionService.class), false, 0);
+
+        ResultadoAgente r = agente.ejecutar("prueba");
+
+        verify(ia, never()).elegirDistribuidora(any(), anyList());
+        verify(ia, never()).redactarExplicacion(anyList());
+        assertThat(r.avisoModo()).contains("muy lento");
+        assertThat(r.modo()).isEqualTo("Solo reglas");
     }
 }

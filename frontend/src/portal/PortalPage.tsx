@@ -121,12 +121,17 @@ function cuenta(n: number, uno: string, varios: string): string {
 function Marco({ distribuidora, children }: { distribuidora?: string; children: React.ReactNode }) {
   return (
     <div className="portal">
-      <a className="solo-lectores enfocable" href="#contenido">Saltar al contenido</a>
+      {/* El secreto del portal va en el # de la dirección: el enlace no puede cambiarlo, o al recargar
+          la página dejaría de funcionar. Por eso mueve el foco en vez de navegar a #contenido. */}
+      <a className="solo-lectores enfocable" href="#contenido" onClick={(e) => {
+        e.preventDefault()
+        document.getElementById('contenido')?.focus()
+      }}>Saltar al contenido</a>
       <header className="p-cabecera">
         <span className="p-logo" aria-hidden="true">Vencejo</span>
         <span className="p-quien">{distribuidora ? `Portal de ${distribuidora}` : 'Portal de pedidos'}</span>
       </header>
-      <main id="contenido" className="p-main">{children}</main>
+      <main id="contenido" className="p-main" tabIndex={-1}>{children}</main>
       <footer className="p-pie">
         Este enlace es personal: no lo compartas fuera de tu empresa.
       </footer>
