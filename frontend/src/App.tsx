@@ -1,4 +1,5 @@
-import { NavLink, Route, Routes } from 'react-router-dom'
+import { Link, NavLink, Route, Routes } from 'react-router-dom'
+import simbolo from './simbolo.svg'
 import PanelPage from './pages/PanelPage'
 import InventarioPage from './pages/InventarioPage'
 import MovimientosPage from './pages/MovimientosPage'
@@ -17,10 +18,11 @@ export default function App() {
   return (
     <div className="app">
       <header className="cabecera">
-        <div className="marca">
-          <span className="logo">Vencejo</span>
+        <Link to="/" className="marca" aria-label="Vencejo, ir al panel">
+          <img src={simbolo} alt="" />
+          <span className="logo">vencejo</span>
           <span className="tienda">Ferretería El Tornillo · demo</span>
-        </div>
+        </Link>
         <nav>
           {secciones.map((s) => (
             <NavLink key={s.ruta} to={s.ruta} end={s.ruta === '/'}>
