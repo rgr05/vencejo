@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, euros, type Distribuidora, type NuevaDistribuidora, type Producto } from '../../api'
 import { useTienda } from '../../tienda'
+import { esParticular } from '../../negocio'
 
 interface Props {
   onAnterior: () => void
@@ -11,7 +12,8 @@ type Asignacion = { distribuidoraId: string; precio: string; lote: string }
 
 /** Paso 4: a quién compras y qué te vende cada uno (precio y lote), para que el agente sepa a quién pedir. */
 export default function PasoDistribuidoras({ onAnterior, onSiguiente }: Props) {
-  const { recargar } = useTienda()
+  const { tienda, recargar } = useTienda()
+  const particular = esParticular(tienda?.datos.tipoNegocio)
   const [distribuidoras, setDistribuidoras] = useState<Distribuidora[]>([])
   const [productos, setProductos] = useState<Producto[]>([])
   const [asignaciones, setAsignaciones] = useState<Record<number, Asignacion>>({})
@@ -75,8 +77,10 @@ export default function PasoDistribuidoras({ onAnterior, onSiguiente }: Props) {
     <>
       <h2>¿A quién le compras?</h2>
       <p className="secundario">
-        Da de alta a tus distribuidoras y dinos qué te vende cada una. Así el agente sabe a quién pedir cada producto.
-        En esta demo las distribuidoras son simuladas: no se envía nada a ninguna empresa real.
+        {particular
+          ? 'Pon dónde sueles comprar (tu supermercado, la farmacia, una tienda online…). Así Vencejo te prepara la lista de la compra de cada sitio.'
+          : 'Da de alta a tus distribuidoras o proveedores y dinos qué te vende cada uno. Así el agente sabe a quién pedir cada producto.'}{' '}
+        En esta demo los pedidos son simulados: no se envía nada a ninguna empresa real.
       </p>
 
       <div className="rejilla-distribuidoras">
@@ -113,16 +117,16 @@ export default function PasoDistribuidoras({ onAnterior, onSiguiente }: Props) {
           )}
 
           {visibles.length === 0 ? (
-            <p className="exito">✓ Todos tus productos tienen distribuidora.</p>
+            <p className="exito" role="status">✓ Todos tus productos tienen distribuidora.</p>
           ) : (
             <div className="tabla-scroll">
               <table>
                 <thead>
                   <tr>
-                    <th>Producto</th>
-                    <th>Distribuidora</th>
-                    <th className="num">Precio de compra</th>
-                    <th className="num">Se vende en lotes de</th>
+                    <th scope="col">Producto</th>
+                    <th scope="col">Distribuidora</th>
+                    <th scope="col" className="num">Precio de compra</th>
+                    <th scope="col" className="num">Se vende en lotes de</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -164,7 +168,7 @@ export default function PasoDistribuidoras({ onAnterior, onSiguiente }: Props) {
         </>
       )}
 
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       {quedanSinAsignar > 0 && distribuidoras.length > 0 && (
         <p className="nota aviso-minimo">
           {quedanSinAsignar} productos se quedarán sin distribuidora: el agente te avisará de ellos pero no podrá pedirlos.
@@ -239,7 +243,7 @@ function NuevaDistribuidoraForm({ onCreada, primera }: { onCreada: () => void; p
           <input type="number" min={0} max={60} value={form.diasEntrega} onChange={(e) => setForm({ ...form, diasEntrega: Number(e.target.value) })} />
         </label>
       </div>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       <div className="acciones">
         {!primera && <button type="button" className="boton-secundario" onClick={() => setAbierto(false)}>Cancelar</button>}
         <button type="submit" disabled={ocupado || !form.nombre.trim()}>Guardar distribuidora</button>

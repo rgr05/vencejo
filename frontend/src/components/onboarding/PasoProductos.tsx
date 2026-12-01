@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
+import FotoAlbaran from './FotoAlbaran'
+import { plantillaCsv } from '../../negocio'
 import { api, type Producto, type ResultadoImportacion } from '../../api'
 import { useTienda } from '../../tienda'
 
@@ -7,25 +9,14 @@ interface Props {
   onSiguiente: () => void
 }
 
-// Filas de ejemplo de la plantilla según el tipo de negocio, para que se entienda a la primera.
-const EJEMPLOS: Record<string, string[]> = {
-  'Alimentación / ultramarinos': [
-    'ACE-1L;Aceite de oliva virgen extra 1 l;Aceites;ud;8;4;12;Distribuciones del Sur;6,90;6',
-    'ARR-1K;Arroz redondo 1 kg;Legumbres y arroz;ud;20;6;24;Distribuciones del Sur;1,10;10',
-    ';Leche entera 1 l;Lácteos;brik;12;6;24;Lácteos Vega;0,85;6',
-  ],
-  default: [
-    'TOR-440;Tornillo madera 4x40 (caja 100);Tornillería;caja;3;5;15;Suministros Norte;4,20;6',
-    ';Cinta aislante negra;Electricidad;rollo;12;5;20;Electro Sur;0,90;10',
-    'MAR-500;Martillo carpintero 500 g;Herramientas;ud;4;2;6;;;',
-  ],
-}
-const CABECERA = 'codigo;nombre;categoria;unidad;stock;minimo;objetivo;distribuidora;precio_compra;lote'
 
 /** Paso 2: cargar productos importando un CSV de Excel, pegando celdas o uno a uno. */
 export default function PasoProductos({ onAnterior, onSiguiente }: Props) {
   const { tienda, recargar } = useTienda()
-  const [modo, setModo] = useState<'importar' | 'manual'>('importar')
+  // En el móvil lo más cómodo suele ser la foto del albarán; en el ordenador, el Excel
+  const [modo, setModo] = useState<Modo>(() => (window.matchMedia('(pointer: coarse)').matches ? 'foto' : 'importar'))
+  // Cuando la foto del albarán ya está revisada, pasa al importador como CSV (mismas validaciones)
+  const [csvDeFoto, setCsvDeFoto] = useState<string | null>(null)
   const [productos, setProductos] = useState<Producto[]>([])
   const [error, setError] = useState<string | null>(null)
 
@@ -40,9 +31,7 @@ export default function PasoProductos({ onAnterior, onSiguiente }: Props) {
   }
 
   function descargarPlantilla() {
-    const ejemplos = EJEMPLOS[tienda?.datos.tipoNegocio ?? ''] ?? EJEMPLOS.default
-    // \uFEFF (BOM) hace que Excel abra bien las tildes; «;» es el separador de Excel en español
-    const csv = '\uFEFF' + [CABECERA, ...ejemplos].join('\r\n') + '\r\n'
+    const csv = plantillaCsv(tienda?.datos.tipoNegocio)
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
     a.href = url
@@ -55,24 +44,29 @@ export default function PasoProductos({ onAnterior, onSiguiente }: Props) {
     <>
       <h2>¿Qué vendes?</h2>
       <p className="secundario">
-        Si ya tienes tus productos en un Excel, impórtalos de golpe. Si no, añádelos uno a uno: con los 20 o 30 que más
-        vendes es suficiente para empezar.
+        Elige lo que te resulte más cómodo: tu Excel, una foto de un albarán de tu distribuidora, o a mano. Con los 20 o
+        30 productos que más vendes es suficiente para empezar.
       </p>
 
-      <div className="pestanas" role="tablist">
-        <button role="tab" aria-selected={modo === 'importar'} className={`pestana ${modo === 'importar' ? 'activa' : ''}`} onClick={() => setModo('importar')}>
-          Importar desde Excel o CSV
-        </button>
-        <button role="tab" aria-selected={modo === 'manual'} className={`pestana ${modo === 'manual' ? 'activa' : ''}`} onClick={() => setModo('manual')}>
-          Añadir uno a uno
-        </button>
+      <Pestanas
+        actual={modo}
+        onCambio={setModo}
+        opciones={[
+          { id: 'importar', texto: 'Desde Excel' },
+          { id: 'foto', texto: 'Foto del albarán' },
+          { id: 'manual', texto: 'Uno a uno' },
+        ]}
+      />
+
+      <div role="tabpanel" id={`panel-${modo}`} aria-labelledby={`pestana-${modo}`}>
+        {modo === 'importar' && (
+          <Importador key={csvDeFoto ?? 'vacio'} csvInicial={csvDeFoto} onImportado={alImportar} onPlantilla={descargarPlantilla} />
+        )}
+        {modo === 'foto' && <FotoAlbaran onListo={(csv) => { setCsvDeFoto(csv); setModo('importar') }} />}
+        {modo === 'manual' && <AltaRapida onCreado={alImportar} />}
       </div>
 
-      {modo === 'importar'
-        ? <Importador onImportado={alImportar} onPlantilla={descargarPlantilla} />
-        : <AltaRapida onCreado={alImportar} />}
-
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
 
       <div className="resumen-productos">
         <strong>{productos.length === 0 ? 'Aún no tienes productos' : `Tienes ${productos.length} productos`}</strong>
@@ -85,19 +79,61 @@ export default function PasoProductos({ onAnterior, onSiguiente }: Props) {
 
       <div className="acciones navegacion-pasos">
         <button className="boton-secundario" onClick={onAnterior}>← Atrás</button>
-        <button onClick={onSiguiente} disabled={productos.length === 0}>Seguir: mínimos →</button>
+        <button onClick={onSiguiente} disabled={productos.length === 0} aria-describedby={productos.length === 0 ? 'falta-producto' : undefined}>
+          Seguir: mínimos →
+        </button>
       </div>
+      {productos.length === 0 && <p id="falta-producto" className="nota texto-derecha">Añade al menos un producto para seguir.</p>}
     </>
   )
 }
 
-function Importador({ onImportado, onPlantilla }: { onImportado: () => void; onPlantilla: () => void }) {
-  const [texto, setTexto] = useState('')
+type Modo = 'importar' | 'foto' | 'manual'
+
+/** Pestañas accesibles: se cambian con las flechas del teclado y el lector de pantalla las anuncia como tales. */
+function Pestanas({ actual, onCambio, opciones }: { actual: Modo; onCambio: (m: Modo) => void; opciones: { id: Modo; texto: string }[] }) {
+  function teclado(e: KeyboardEvent<HTMLDivElement>) {
+    const i = opciones.findIndex((o) => o.id === actual)
+    let siguiente = -1
+    if (e.key === 'ArrowRight') siguiente = (i + 1) % opciones.length
+    if (e.key === 'ArrowLeft') siguiente = (i - 1 + opciones.length) % opciones.length
+    if (e.key === 'Home') siguiente = 0
+    if (e.key === 'End') siguiente = opciones.length - 1
+    if (siguiente < 0) return
+    e.preventDefault()
+    onCambio(opciones[siguiente].id)
+    document.getElementById(`pestana-${opciones[siguiente].id}`)?.focus()
+  }
+  return (
+    <div className="pestanas" role="tablist" aria-label="Cómo quieres añadir tus productos" onKeyDown={teclado}>
+      {opciones.map((o) => (
+        <button key={o.id} id={`pestana-${o.id}`} type="button" role="tab" aria-selected={actual === o.id}
+          aria-controls={`panel-${o.id}`} tabIndex={actual === o.id ? 0 : -1}
+          className={`pestana ${actual === o.id ? 'activa' : ''}`} onClick={() => onCambio(o.id)}>
+          {o.texto}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function Importador({ onImportado, onPlantilla, csvInicial }: { onImportado: () => void; onPlantilla: () => void; csvInicial: string | null }) {
+  const [texto, setTexto] = useState(csvInicial ?? '')
   const [archivo, setArchivo] = useState<string | null>(null)
   const [vista, setVista] = useState<ResultadoImportacion | null>(null)
   const [hecho, setHecho] = useState<ResultadoImportacion | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Si viene de la foto del albarán, enseñamos ya la vista previa
+  const revisado = useRef(false)
+  useEffect(() => {
+    if (csvInicial && !revisado.current) {
+      revisado.current = true
+      revisar(csvInicial)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [csvInicial])
 
   async function leerArchivo(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -167,7 +203,7 @@ function Importador({ onImportado, onPlantilla }: { onImportado: () => void; onP
       </ol>
 
       <label className="subir-archivo">
-        <input type="file" accept=".csv,.txt,text/csv,text/plain" onChange={leerArchivo} />
+        <input type="file" accept=".csv,.txt,text/csv,text/plain" onChange={leerArchivo} aria-label="Elegir archivo CSV guardado desde Excel" />
         <span>{archivo ? `Archivo: ${archivo}` : 'Elegir archivo CSV…'}</span>
       </label>
       <textarea
@@ -185,10 +221,10 @@ function Importador({ onImportado, onPlantilla }: { onImportado: () => void; onP
         </button>
       </div>
 
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
 
       {hecho && (
-        <p className="exito">
+        <p className="exito" role="status">
           ✓ {hecho.creados} productos importados.
           {hecho.distribuidorasNuevas.length > 0 && ` También hemos creado las distribuidoras ${hecho.distribuidorasNuevas.join(', ')}.`}
           {hecho.conErrores > 0 && ` ${hecho.conErrores} filas con errores se han saltado.`}
@@ -210,8 +246,8 @@ function Importador({ onImportado, onPlantilla }: { onImportado: () => void; onP
             <table>
               <thead>
                 <tr>
-                  <th>Fila</th><th>Código</th><th>Nombre</th><th className="num">Stock</th>
-                  <th className="num">Mín.</th><th className="num">Obj.</th><th>Distribuidora</th>
+                  <th scope="col">Fila</th><th scope="col">Código</th><th scope="col">Nombre</th><th scope="col" className="num">Stock</th>
+                  <th scope="col" className="num">Mín.</th><th scope="col" className="num">Obj.</th><th scope="col">Distribuidora</th>
                 </tr>
               </thead>
               <tbody>
@@ -296,8 +332,8 @@ function AltaRapida({ onCreado }: { onCreado: () => void }) {
         </label>
         <button type="submit" disabled={ocupado || !form.nombre.trim()}>Añadir</button>
       </div>
-      {mensaje && <p className="exito">{mensaje}</p>}
-      {error && <p className="error">{error}</p>}
+      {mensaje && <p className="exito" role="status">{mensaje}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
     </form>
   )
 }

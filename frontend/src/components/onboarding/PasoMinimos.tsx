@@ -35,7 +35,7 @@ export default function PasoMinimos({ onAnterior, onSiguiente }: Props) {
     }).catch((e: Error) => setError(e.message))
   }, [])
 
-  if (!productos) return error ? <p className="error">{error}</p> : <p className="cargando">Cargando…</p>
+  if (!productos) return error ? <p className="error" role="alert">{error}</p> : <p className="cargando">Cargando…</p>
 
   const sinMinimo = productos.filter((p) => (valores[p.id]?.minimo ?? 0) === 0)
   const incoherentes = productos.filter((p) => valores[p.id] && valores[p.id].objetivo < valores[p.id].minimo)
@@ -101,11 +101,11 @@ export default function PasoMinimos({ onAnterior, onSiguiente }: Props) {
         <table>
           <thead>
             <tr>
-              <th>Producto</th>
-              <th className="num">Tienes</th>
-              <th className="num">Mínimo</th>
-              <th className="num">Objetivo</th>
-              <th>Quedaría</th>
+              <th scope="col">Producto</th>
+              <th scope="col" className="num">Tienes</th>
+              <th scope="col" className="num">Mínimo</th>
+              <th scope="col" className="num">Objetivo</th>
+              <th scope="col">Quedaría</th>
             </tr>
           </thead>
           <tbody>
@@ -136,9 +136,9 @@ export default function PasoMinimos({ onAnterior, onSiguiente }: Props) {
       </div>
 
       {incoherentes.length > 0 && (
-        <p className="error">El objetivo no puede ser menor que el mínimo ({incoherentes.map((p) => p.nombre).join(', ')}).</p>
+        <p className="error" role="alert">El objetivo no puede ser menor que el mínimo ({incoherentes.map((p) => p.nombre).join(', ')}).</p>
       )}
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
 
       <div className="acciones navegacion-pasos">
         <button className="boton-secundario" onClick={onAnterior}>← Atrás</button>

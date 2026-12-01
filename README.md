@@ -52,7 +52,7 @@ y cómo el agente prepara los pedidos. Apruébalos en **Pedidos**: a los 20 segu
 Para empezar de cero con los datos de ejemplo: `docker compose down -v` y vuelve a arrancar.
 
 Para probarlo como un cliente nuevo, pulsa **«Configurar mi tienda»** en la franja de arriba: el asistente de
-bienvenida (`/bienvenida`) te guía para cargar tus productos desde Excel, fijar mínimos, añadir distribuidoras y
+bienvenida (`/bienvenida`) te guía para cargar tus productos desde Excel o una foto del albarán, fijar mínimos, añadir distribuidoras y
 aprobar tu primer pedido. Detalles en [docs/onboarding.md](docs/onboarding.md).
 
 ## La API
@@ -145,5 +145,5 @@ Y abre `http://localhost:8080`.
 
 ```bash
 cd backend && mvn test     # reglas de stock, pedidos y agente (sin base de datos ni Ollama)
-cd frontend && npm run lint && npm run build
+cd frontend && npm test && npm run lint && npm run build   # npm test: lector de albaranes
 ```

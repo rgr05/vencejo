@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTienda } from '../tienda'
 import PasoTienda from '../components/onboarding/PasoTienda'
@@ -11,7 +12,7 @@ import PasoReposicion from '../components/onboarding/PasoReposicion'
  * El paso actual va en la dirección (?paso=2) para que recargar la página no te devuelva al principio.
  */
 const PASOS = [
-  { titulo: 'Tu tienda', ayuda: 'Nombre y tipo de negocio' },
+  { titulo: 'Empezar', ayuda: 'Tu comercio o tu casa' },
   { titulo: 'Tus productos', ayuda: 'Desde Excel o a mano' },
   { titulo: 'Mínimos', ayuda: 'Cuándo avisarte' },
   { titulo: 'Distribuidoras', ayuda: 'A quién le compras' },
@@ -25,9 +26,18 @@ export default function BienvenidaPage() {
   const [params, setParams] = useSearchParams()
   const paso = Math.min(Math.max(Number(params.get('paso')) || 0, 0), PASOS.length - 1)
 
+  // Al cambiar de paso, el foco va al contenido nuevo: quien usa lector de pantalla oye dónde está
+  const contenido = useRef<HTMLElement>(null)
+  const primeraVez = useRef(true)
+  useEffect(() => {
+    if (primeraVez.current) { primeraVez.current = false; return }
+    contenido.current?.focus()
+  }, [paso])
+
   function irA(n: number) {
     setParams({ paso: String(n) })
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({ top: 0, behavior: suave ? 'smooth' : 'auto' })
   }
 
   if (!tienda) return <p className="cargando">Cargando…</p>
@@ -46,7 +56,7 @@ export default function BienvenidaPage() {
     <div className="bienvenida">
       <header className="bienvenida-cabecera">
         <p className="antetitulo">Bienvenida a Vencejo</p>
-        <h1>Deja tu tienda lista en 5 pasos</h1>
+        <h1>Déjalo todo listo en 5 pasos</h1>
         <p className="secundario">
           Tardas unos 5 minutos. Puedes salir cuando quieras: lo que guardes se queda guardado.
         </p>
@@ -55,8 +65,9 @@ export default function BienvenidaPage() {
       <ol className="pasos" aria-label="Pasos de la configuración">
         {PASOS.map((s, i) => (
           <li key={s.titulo} className={`${i === paso ? 'actual' : ''} ${hecho[i] && i !== paso ? 'hecho' : ''}`}>
-            <button type="button" onClick={() => irA(i)} aria-current={i === paso ? 'step' : undefined}>
-              <span className="paso-numero">{hecho[i] && i !== paso ? '✓' : i + 1}</span>
+            <button type="button" onClick={() => irA(i)} aria-current={i === paso ? 'step' : undefined}
+              aria-label={`Paso ${i + 1} de ${PASOS.length}: ${s.titulo}${hecho[i] ? ', hecho' : ''}`}>
+              <span className="paso-numero" aria-hidden="true">{hecho[i] && i !== paso ? '✓' : i + 1}</span>
               <span className="paso-texto">
                 <strong>{s.titulo}</strong>
                 <span>{s.ayuda}</span>
@@ -66,7 +77,8 @@ export default function BienvenidaPage() {
         ))}
       </ol>
 
-      <section className="tarjeta paso-contenido">
+      <section className="tarjeta paso-contenido" ref={contenido} tabIndex={-1}
+        aria-label={`Paso ${paso + 1} de ${PASOS.length}: ${PASOS[paso].titulo}`}>
         {paso === 0 && <PasoTienda onSiguiente={() => irA(1)} onDemo={() => irA(PASO_REPOSICION)} />}
         {paso === 1 && <PasoProductos onAnterior={() => irA(0)} onSiguiente={() => irA(2)} />}
         {paso === 2 && <PasoMinimos onAnterior={() => irA(1)} onSiguiente={() => irA(3)} />}

@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { api, type DatosTienda } from '../../api'
 import { useTienda } from '../../tienda'
-
-const TIPOS = ['Ferretería', 'Alimentación / ultramarinos', 'Droguería', 'Papelería', 'Bazar', 'Farmacia / parafarmacia', 'Otro']
+import { esParticular, TIPOS_COMERCIO, USO_PARTICULAR } from '../../negocio'
 
 interface Props {
   onSiguiente: () => void
@@ -29,6 +28,7 @@ export default function PasoTienda({ onSiguiente, onDemo }: Props) {
   const [error, setError] = useState<string | null>(null)
 
   const productosActuales = tienda?.progreso.productos ?? 0
+  const particular = esParticular(datos.tipoNegocio)
   // Si ahora mismo hay datos de ejemplo, empezar con tu tienda los borra: lo pedimos confirmar.
   const hayQueBorrar = esDemo && productosActuales > 0
 
@@ -68,48 +68,55 @@ export default function PasoTienda({ onSiguiente, onDemo }: Props) {
 
   return (
     <>
-      <h2>¿Cómo se llama tu tienda?</h2>
+      <h2>Empecemos: ¿qué vas a organizar?</h2>
       <p className="secundario">
-        Con esto personalizamos la app. Solo el nombre es obligatorio.
+        Sirve para cualquier pequeño comercio y también para tu casa. Con esto adaptamos los ejemplos; solo el nombre
+        es obligatorio.
       </p>
 
       <form className="formulario" onSubmit={guardar}>
         <div className="fila-2">
           <label>
-            Nombre de la tienda *
-            <input required maxLength={120} value={datos.nombre} onChange={cambiar('nombre')} placeholder="Ultramarinos Paqui" autoFocus />
-          </label>
-          <label>
-            Tipo de negocio
+            Tipo
             <select value={datos.tipoNegocio ?? ''} onChange={cambiar('tipoNegocio')}>
               <option value="">Elige uno…</option>
-              {TIPOS.map((t) => <option key={t}>{t}</option>)}
+              <optgroup label="Comercio">
+                {TIPOS_COMERCIO.map((t) => <option key={t}>{t}</option>)}
+              </optgroup>
+              <optgroup label="Particular">
+                <option>{USO_PARTICULAR}</option>
+              </optgroup>
             </select>
+          </label>
+          <label>
+            {particular ? 'Ponle un nombre *' : 'Nombre del comercio *'}
+            <input required maxLength={120} value={datos.nombre} onChange={cambiar('nombre')} autoComplete="organization"
+              placeholder={particular ? 'Mi despensa' : 'Ultramarinos Paqui'} />
           </label>
         </div>
         <div className="fila-3">
           <label>
             Ciudad o barrio
-            <input maxLength={80} value={datos.ciudad ?? ''} onChange={cambiar('ciudad')} placeholder="Triana, Sevilla" />
+            <input maxLength={80} value={datos.ciudad ?? ''} onChange={cambiar('ciudad')} placeholder="Triana, Sevilla" autoComplete="address-level2" />
           </label>
           <label>
             Tu nombre
-            <input maxLength={120} value={datos.responsable ?? ''} onChange={cambiar('responsable')} />
+            <input maxLength={120} value={datos.responsable ?? ''} onChange={cambiar('responsable')} autoComplete="name" />
           </label>
           <label>
             Email (para los avisos)
-            <input type="email" maxLength={160} value={datos.email ?? ''} onChange={cambiar('email')} />
+            <input type="email" maxLength={160} value={datos.email ?? ''} onChange={cambiar('email')} autoComplete="email" />
           </label>
         </div>
 
         {confirmarBorrado && (
           <div className="confirmacion" role="alert">
-            <strong>Vamos a vaciar la ferretería de ejemplo.</strong> Se borrarán sus {productosActuales} productos,
+            <strong>Vamos a vaciar la tienda de ejemplo.</strong> Se borrarán sus {productosActuales} productos,
             distribuidoras, pedidos y movimientos para empezar con tu tienda en blanco. Siempre puedes volver a cargar
             el ejemplo desde este mismo paso.
           </div>
         )}
-        {error && <p className="error">{error}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
 
         <div className="acciones">
           <button type="submit" disabled={ocupado || !datos.nombre.trim()}>
@@ -123,12 +130,12 @@ export default function PasoTienda({ onSiguiente, onDemo }: Props) {
           <div>
             <strong>¿Solo quieres curiosear?</strong>
             <p className="secundario">
-              Carga una ferretería de ejemplo con 31 productos y 3 distribuidoras y salta directo a ver cómo el agente
-              prepara un pedido.
+              Carga una tienda de ejemplo (una ferretería con 31 productos y 3 distribuidoras) y salta directo a ver cómo
+              el agente prepara un pedido.
             </p>
           </div>
           <button type="button" className="boton-secundario" onClick={verDemo} disabled={ocupado}>
-            Ver la demo con la ferretería
+            Ver la tienda de ejemplo
           </button>
         </div>
       )}

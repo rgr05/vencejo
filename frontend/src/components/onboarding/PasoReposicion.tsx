@@ -74,7 +74,7 @@ export default function PasoReposicion({ onAnterior }: Props) {
     navigate('/')
   })
 
-  if (!avisos) return error ? <p className="error">{error}</p> : <p className="cargando">Cargando…</p>
+  if (!avisos) return error ? <p className="error" role="alert">{error}</p> : <p className="cargando">Cargando…</p>
 
   const borradores = pedidos.filter((p) => p.estado === 'BORRADOR')
   const aprobados = pedidos.filter((p) => p.estado !== 'BORRADOR' && p.estado !== 'RECHAZADO')
@@ -117,14 +117,14 @@ export default function PasoReposicion({ onAnterior }: Props) {
       </ol>
 
       {resumen && <p className="aviso-simulacion">{resumen}</p>}
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
 
       {borradores.map((p) => (
         <PedidoBorrador key={p.id} pedido={p} onCambio={cargar} onError={setError} />
       ))}
 
       {aprobados.length > 0 && (
-        <p className="exito">
+        <p className="exito" role="status">
           ✓ {aprobados.length === 1 ? 'Pedido aprobado' : `${aprobados.length} pedidos aprobados`}.{' '}
           {aprobados.some((p) => p.estado === 'RECIBIDO')
             ? 'Ya ha llegado: el stock ha subido y el aviso ha desaparecido.'

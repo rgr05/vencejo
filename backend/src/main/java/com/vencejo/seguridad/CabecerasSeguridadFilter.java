@@ -32,10 +32,12 @@ public class CabecerasSeguridadFilter extends OncePerRequestFilter {
 
     static final String CSP = String.join("; ",
             "default-src 'self'",
-            "script-src 'self'",
+            // 'wasm-unsafe-eval' deja ejecutar WebAssembly (el lector de albaranes, que va en el navegador).
+            // No permite eval() de JavaScript: el código sigue teniendo que venir de nuestro dominio.
+            "script-src 'self' 'wasm-unsafe-eval'",
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "font-src 'self' https://fonts.gstatic.com",
-            "img-src 'self' data:",
+            "img-src 'self' data: blob:", // blob: = vista previa de la foto del albarán, que no sale del navegador
             "connect-src 'self'",
             "object-src 'none'",
             "base-uri 'self'",
