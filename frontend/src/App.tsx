@@ -1,5 +1,9 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import {
+  ArrowLeftRight, CalendarDays, ClipboardList, LayoutDashboard, Menu, Package, ScanBarcode, Truck, type LucideIcon,
+} from 'lucide-react'
+import Modal from './components/Modal'
 import simbolo from './simbolo.svg'
 import PanelPage from './pages/PanelPage'
 import InventarioPage from './pages/InventarioPage'
@@ -15,21 +19,26 @@ import './accesibilidad.css'
 // El escáner se descarga solo cuando alguien lo abre: el resto de la app no carga ni un byte de más
 const EscanearPage = lazy(() => import('./pages/EscanearPage'))
 
-const secciones = [
-  { ruta: '/', nombre: 'Panel' },
-  { ruta: '/escanear', nombre: 'Escanear' },
-  { ruta: '/inventario', nombre: 'Inventario' },
-  { ruta: '/movimientos', nombre: 'Movimientos' },
-  { ruta: '/pedidos', nombre: 'Pedidos' },
-  { ruta: '/temporada', nombre: 'Temporada' },
-  { ruta: '/distribuidoras', nombre: 'Distribuidoras' },
+interface Seccion { ruta: string; nombre: string; Icono: LucideIcon }
+
+const secciones: Seccion[] = [
+  { ruta: '/', nombre: 'Panel', Icono: LayoutDashboard },
+  { ruta: '/escanear', nombre: 'Escanear', Icono: ScanBarcode },
+  { ruta: '/inventario', nombre: 'Inventario', Icono: Package },
+  { ruta: '/movimientos', nombre: 'Movimientos', Icono: ArrowLeftRight },
+  { ruta: '/pedidos', nombre: 'Pedidos', Icono: ClipboardList },
+  { ruta: '/temporada', nombre: 'Temporada', Icono: CalendarDays },
+  { ruta: '/distribuidoras', nombre: 'Distribuidoras', Icono: Truck },
 ]
+
+// En el móvil, abajo y al alcance del pulgar, lo que se usa a diario; el resto, en «Más»
+const enBarra = ['/', '/inventario', '/escanear', '/pedidos'] // en este orden: Escanear queda en el centro
+const enMas = secciones.filter((s) => !enBarra.includes(s.ruta))
 
 export default function App() {
   const { tienda } = useTienda()
   const { pathname } = useLocation()
   const enBienvenida = pathname === '/bienvenida'
-  const flotanteVisible = useVisibleAlSubir()
 
   // Tienda recién creada y sin productos: lo primero es el asistente de bienvenida.
   const debeEmpezar = tienda && !tienda.datos.onboardingCompletado && tienda.progreso.productos === 0
@@ -48,10 +57,11 @@ export default function App() {
             </span>
           )}
         </Link>
-        <nav aria-label="Secciones">
-          {secciones.map((s) => (
-            <NavLink key={s.ruta} to={s.ruta} end={s.ruta === '/'}>
-              {s.nombre}
+        <nav aria-label="Secciones" className="nav-superior">
+          {secciones.map(({ ruta, nombre, Icono }) => (
+            <NavLink key={ruta} to={ruta} end={ruta === '/'}>
+              <Icono aria-hidden="true" size={18} strokeWidth={2} />
+              {nombre}
             </NavLink>
           ))}
         </nav>
@@ -71,11 +81,7 @@ export default function App() {
           } />
         </Routes>
       </main>
-      {pathname !== '/escanear' && !enBienvenida && (
-        // En el móvil, el escáner siempre a mano con el pulgar
-        // Se aparta al bajar por la página (para no tapar botones como «Aceptar») y vuelve al subir o al llegar al final
-        <NavLink to="/escanear" className={`boton-flotante-escanear${flotanteVisible ? '' : ' oculto'}`}>Escanear</NavLink>
-      )}
+      {!enBienvenida && <BarraInferior />}
     </div>
   )
 }
@@ -106,28 +112,43 @@ function AvisoConfiguracion() {
 }
 
 /**
- * true mientras el botón flotante debe verse: arriba del todo, al subir y al llegar al final de la página.
- * Al bajar se esconde para no tapar lo que se está leyendo. Solo escucha el scroll (pasivo) y como mucho
- * actualiza el estado una vez por fotograma, así que no cuesta nada en móviles modestos.
+ * Barra de navegación inferior (solo en el móvil): Panel, Inventario, Escanear (destacado, en el centro
+ * del pulgar), Pedidos y «Más», que abre una hoja con el resto de secciones. Sustituye al botón flotante
+ * de Escanear, que tapaba contenido. Cada botón lleva icono y texto (nunca solo icono).
  */
-function useVisibleAlSubir(): boolean {
-  const [visible, setVisible] = useState(true)
-  useEffect(() => {
-    let ultimo = window.scrollY
-    let pendiente = false
-    const revisar = () => {
-      pendiente = false
-      const y = window.scrollY
-      const alFinal = window.innerHeight + y >= document.documentElement.scrollHeight - 24
-      if (y < 80 || alFinal || y < ultimo - 4) setVisible(true)
-      else if (y > ultimo + 4) setVisible(false)
-      ultimo = y
-    }
-    const alHacerScroll = () => {
-      if (!pendiente) { pendiente = true; requestAnimationFrame(revisar) }
-    }
-    window.addEventListener('scroll', alHacerScroll, { passive: true })
-    return () => window.removeEventListener('scroll', alHacerScroll)
-  }, [])
-  return visible
+function BarraInferior() {
+  const { pathname } = useLocation()
+  const [masAbierto, setMasAbierto] = useState(false)
+  const enSeccionDeMas = enMas.some((s) => pathname.startsWith(s.ruta))
+  const orden = enBarra.map((r) => secciones.find((s) => s.ruta === r)!)
+
+  return (
+    <nav className="barra-inferior" aria-label="Secciones principales">
+      {orden.map(({ ruta, nombre, Icono }) => (
+        <NavLink key={ruta} to={ruta} end={ruta === '/'} className={ruta === '/escanear' ? 'barra-escanear' : undefined}>
+          <Icono aria-hidden="true" size={ruta === '/escanear' ? 26 : 22} strokeWidth={2} />
+          <span>{nombre}</span>
+        </NavLink>
+      ))}
+      <button type="button" className={enSeccionDeMas ? 'active' : undefined} onClick={() => setMasAbierto(true)}
+        aria-haspopup="dialog" aria-current={enSeccionDeMas ? 'page' : undefined}>
+        <Menu aria-hidden="true" size={22} strokeWidth={2} />
+        <span>Más</span>
+      </button>
+      {masAbierto && (
+        <Modal titulo="Más secciones" variante="hoja" onCerrar={() => setMasAbierto(false)}>
+          <ul className="lista-mas">
+            {enMas.map(({ ruta, nombre, Icono }) => (
+              <li key={ruta}>
+                <NavLink to={ruta} onClick={() => setMasAbierto(false)}>
+                  <Icono aria-hidden="true" size={22} strokeWidth={2} />
+                  {nombre}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </Modal>
+      )}
+    </nav>
+  )
 }
