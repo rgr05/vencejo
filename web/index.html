@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vencejo · Stock y reposición para tu tienda</title>
+<meta name="description" content="Vencejo vigila el stock de tu tienda, te avisa cuando algo baja y prepara los pedidos a tus distribuidoras. Tú solo apruebas.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta property="og:title" content="Vencejo · Tu tienda no para. Tu stock, tampoco.">
+<meta property="og:description" content="Gestión de stock con avisos y pedidos de reposición preparados para pequeñas tiendas.">
+<meta property="og:image" content="og.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: landing de producto para tenderos, cercana y de mostrador
+   IDEA el vencejo vuela sin posarse sobre los tejados del barrio al atardecer: la tienda vigilada de día y de noche
+   PICTURE el panel real de Vencejo (demo ferretería) sobre un cielo de atardecer con tejados y el vencejo
+   COLOUR azul noche #16233F, cal #F7F3EC, atardecer #E8693C, cielo #9CC3E6 (guía de marca aprobada)
+   TYPE Bricolage Grotesque 800 + Inter (marca)
+   LAYOUT portátil: título a la izquierda y panel a la derecha sobre la banda nocturna; móvil: título, panel, botones */
+:root{color-scheme:light dark;--noche:#16233F;--sol:#E8693C;--sol-txt:light-dark(#B9481F,#F08A62);--cielo:#9CC3E6;--cal:#F7F3EC;--bg:light-dark(#F7F3EC,#0E172B);--surf:light-dark(#FFFFFF,#16233F);--ink:light-dark(#16233F,#F1ECE3);--soft:light-dark(#4B5670,#B5BDCC);--line:light-dark(#E4DDD1,#2A3858);--ok:#2E8B57;--warn:#B7791F;--bad:#C0392B}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.marca{font-family:"Bricolage Grotesque",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h2{font-size:clamp(30px,4vw,44px);font-weight:800;max-width:18ch}
+h3{font-size:20px;font-weight:700}
+p{margin:0}
+a{color:inherit}
+.band{padding-block:clamp(48px,7vw,96px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1180px;margin-inline:auto}
+.lead{font-size:18px;color:var(--soft);max-width:60ch;margin-top:14px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:10px;font-weight:600;text-decoration:none;border:2px solid transparent;cursor:pointer;font-size:16px;font-family:inherit}
+.btn.sol{background:var(--sol);color:#fff}
+.btn.sol:hover{background:#D45A2F}
+.btn.linea{border-color:currentColor;color:inherit;background:none}
+.btn.linea:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cielo);outline-offset:2px}
+
+/* cabecera */
+.top{position:sticky;top:0;z-index:5;background:var(--noche);color:#fff;padding-block:12px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top .in{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.marca{display:flex;align-items:center;gap:8px;font-size:26px;font-weight:800;text-decoration:none;color:#fff}
+.marca svg{width:34px;height:34px}
+.top nav{display:flex;gap:22px;margin-left:auto;font-size:15px}
+.top nav a{text-decoration:none;color:#DDE3EE}
+.top nav a:hover{color:#fff}
+.top .btn{min-height:40px;padding:0 16px}
+
+/* hero */
+.hero{position:relative;background:linear-gradient(180deg,#16233F 0%,#2B2F4F 55%,#7A3E3A 88%,#C45A35 100%);color:#fff;padding-bottom:0;overflow:hidden}
+.hero .in{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,4vw,56px);align-items:center;padding-bottom:clamp(120px,13vw,190px)}
+.hero h1{font-size:clamp(40px,5.4vw,68px);font-weight:800}
+.hero h1 span{display:block;color:#F7C9A8}
+.hero .lead{color:#D5DBE7}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.hero .nota{font-size:14px;color:#AEB8CB;margin-top:16px}
+.cielo{position:absolute;inset:auto 0 0 0;height:100%;z-index:1;pointer-events:none}
+.cielo svg{position:absolute;inset:0;width:100%;height:100%}
+
+/* maqueta del panel */
+.app{background:var(--cal);color:#16233F;border-radius:14px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(0,0,0,.6);font-size:14px}
+.app-bar{display:flex;align-items:center;gap:10px;background:#16233F;color:#fff;padding:10px 16px;border-bottom:1px solid #2A3858}
+.app-bar b{font:800 17px "Bricolage Grotesque",sans-serif}
+.app-bar small{color:#AEB8CB;font-size:12px;border-left:1px solid #3B4A6B;padding-left:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-bar .tabs{margin-left:auto;display:flex;gap:14px;font-size:12px;color:#C9D1DF}
+.app-bar .tabs i{font-style:normal;border-bottom:2px solid var(--sol);color:#fff}
+.app-body{padding:16px;display:grid;gap:12px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kpi{background:#fff;border:1px solid #E4DDD1;border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font:800 26px/1 "Bricolage Grotesque",sans-serif}
+.kpi span{font-size:12px;color:#4B5670}
+.kpi.r b{color:var(--bad)}
+.panel{background:#fff;border:1px solid #E4DDD1;border-radius:10px;padding:12px 14px}
+.panel h4{margin:0 0 6px;font-size:14px}
+.fila{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid #EFE9DF}
+.fila small{display:block;color:#6B7489;font-size:12px}
+.barra{height:7px;background:#EEE8DE;border-radius:4px;position:relative}
+.barra i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--warn)}
+.barra em{position:absolute;top:-4px;bottom:-4px;width:2px;background:#16233F}
+.fila .sug{font-weight:600;font-variant-numeric:tabular-nums}
+.propuesta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#16233F;color:#fff;border-radius:10px;padding:12px 14px}
+.propuesta p{flex:1 1 220px;font-size:13px;color:#D5DBE7}
+.propuesta p b{color:#fff}
+.propuesta .ok{background:var(--sol);color:#fff;border-radius:8px;padding:7px 14px;font-weight:600;font-size:13px;white-space:nowrap}
+
+/* problema */
+.prob{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:36px}
+.prob div{border-top:3px solid var(--ink);padding-top:16px}
+.prob b{display:block;font:800 clamp(28px,3vw,38px)/1.05 "Bricolage Grotesque",sans-serif;margin-bottom:8px}
+.prob p{color:var(--soft)}
+
+/* cómo funciona */
+.como{background:var(--surf);border-block:1px solid var(--line)}
+.pasos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:40px;position:relative}
+.paso{position:relative;padding-top:64px}
+.paso .num{position:absolute;top:0;left:0;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--noche);color:#fff;font:800 20px "Bricolage Grotesque",sans-serif}
+.paso.sol .num{background:var(--sol)}
+.paso p{color:var(--soft);margin-top:8px}
+.pasos::before{content:"";position:absolute;top:24px;left:24px;right:12%;border-top:2px dashed var(--line)}
+
+/* funciones */
+.funcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:36px}
+.func{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:22px}
+.func svg{width:36px;height:36px;margin-bottom:14px}
+.func p{color:var(--soft);margin-top:8px}
+
+/* para quién */
+.quien{background:var(--noche);color:#fff}
+.quien .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center}
+.quien .lead{color:#C9D1DF}
+.tiendas{display:flex;flex-wrap:wrap;gap:10px}
+.tiendas span{border:1px solid #3B4A6B;border-radius:999px;padding:10px 18px;font-weight:500}
+.tiendas span.d{background:var(--sol);border-color:var(--sol)}
+.quien ul{margin:22px 0 0;padding:0;list-style:none;display:grid;gap:10px;color:#DDE3EE}
+.quien li{padding-left:28px;position:relative}
+.quien li::before{content:"";position:absolute;left:0;top:.55em;width:14px;height:8px;border-left:2px solid var(--cielo);border-bottom:2px solid var(--cielo);transform:rotate(-45deg)}
+
+/* demo + espera */
+.final .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.caja{border-radius:16px;padding:clamp(24px,3vw,36px);display:flex;flex-direction:column;gap:14px}
+.caja.demo{background:var(--sol);color:#fff}
+.caja.demo p{color:#FFF1E8}
+.caja.demo .btn.linea{color:#fff}
+.caja.espera{background:var(--surf);border:1px solid var(--line)}
+.caja.espera p{color:var(--soft)}
+form{display:grid;gap:12px;margin-top:4px}
+label{font-weight:500;font-size:15px}
+input,select{width:100%;min-height:48px;font:16px Inter,sans-serif;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.aviso{font-size:14px;color:var(--soft)}
+.aviso a{color:var(--sol-txt);font-weight:600}
+#gracias{background:color-mix(in srgb,var(--ok) 14%,transparent);border-radius:10px;padding:12px 14px;font-size:15px}
+
+footer{background:var(--noche);color:#C9D1DF;font-size:14px}
+footer .in{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center}
+footer .marca{font-size:22px}
+footer p{flex:1 1 260px}
+footer a{color:#fff}
+
+@media(max-width:900px){
+ .hero .in{grid-template-columns:minmax(0,1fr)}
+ .pasos{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:32px}
+ .pasos::before{display:none}
+ .funcs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .quien .in,.final .in{grid-template-columns:minmax(0,1fr)}
+ .top nav{display:none}
+ .top .btn{margin-left:auto}
+}
+@media(max-width:600px){
+ .prob,.funcs,.pasos,.duo{grid-template-columns:minmax(0,1fr)}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .app-bar .tabs{display:none}
+ .fila{grid-template-columns:minmax(0,1fr) auto}
+ .fila .barra-c{display:none}
+ .hero .btn{flex:1 1 100%;justify-content:center}
+}
+@media(prefers-reduced-motion:no-preference){
+ .vuelo{animation:vuelo 9s ease-in-out infinite alternate}
+ @keyframes vuelo{from{transform:translate(0,0)}to{transform:translate(-26px,10px)}}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <g id="ave"><path d="M30.5 24C22 21.5 11 27 4 45 13 34.5 22 31 30.5 31.5Z"/><path d="M33.5 24C42 21.5 53 27 60 45 51 34.5 42 31 33.5 31.5Z"/><path d="M32 16c2.2 0 3.3 3 3.2 7l-.6 13 1.9 10-4.5-4.5-4.5 4.5 1.9-10-.6-13c-.1-4 1-7 3.2-7z"/></g>
+ </defs>
+</svg>
+
+<header class="top">
+ <div class="in">
+  <a class="marca" href="#inicio" aria-label="Vencejo, inicio">
+   <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="47" cy="16.5" r="5.5" fill="#E8693C"/><g fill="#fff" transform="translate(32 34) rotate(-18) scale(.9) translate(-32 -32)"><use href="#ave"/></g></svg>vencejo</a>
+  <nav aria-label="Secciones"><a href="#como">Cómo funciona</a><a href="#funciones">Funciones</a><a href="#para-quien">Para quién</a></nav>
+  <a class="btn sol" href="#espera">Lista de espera</a>
+ </div>
+</header>
+
+<main id="inicio">
+<section class="band hero">
+ <div class="cielo" aria-hidden="true">
+  <svg viewBox="0 0 1440 800" preserveAspectRatio="xMidYMax slice">
+   <circle cx="860" cy="720" r="120" fill="#F08A4B" opacity=".55"/>
+   <circle cx="860" cy="720" r="80" fill="#F7B07A" opacity=".8"/>
+   <g class="vuelo" fill="#0F1930"><g transform="translate(1250 120) rotate(-14) scale(.9)"><use href="#ave"/></g><g transform="translate(1340 190) rotate(-8) scale(.5)"><use href="#ave"/></g></g>
+   <path fill="#2A2238" d="M0 800V700l60-34 60 34v-22h40v-40h90l40-28 40 28v62h60l70-46 70 46v-30h50v-56l50-32 50 32v80h70v-50h120l45-30 45 30v18h60l80-52 80 52v-24h70v-48h50l40-26 40 26v74h60l60-40 60 40v-18h50V800Z"/>
+   <path fill="#16233F" d="M0 800v-58h80v-30l55-38 55 38v40h70v-24h110l60-40 60 40v52h80v-36l70-46 70 46v18h90v-30h60l45-32 45 32v44h80l60-36 60 36v-20h90v-34l50-32 50 32v58h80V800Z"/>
+   <g fill="#F7C46A" opacity=".9"><rect x="150" y="752" width="14" height="18" rx="2"/><rect x="420" y="740" width="14" height="18" rx="2"/><rect x="700" y="756" width="14" height="18" rx="2"/><rect x="1010" y="748" width="14" height="18" rx="2"/><rect x="1236" y="760" width="14" height="18" rx="2"/></g>
+  </svg>
+ </div>
+ <div class="in">
+  <div>
+   <h1>Tu tienda no para. <span>Tu stock, tampoco.</span></h1>
+   <p class="lead">Vencejo vigila el stock de tu tienda, te avisa antes de que algo se agote y prepara el pedido a tu distribuidora. Tú solo lo revisas y lo apruebas.</p>
+   <div class="ctas">
+    <a class="btn sol" href="#demo">Probar la demo</a>
+    <a class="btn linea" href="#espera">Apúntate gratis</a>
+   </div>
+   <p class="nota">Proyecto en desarrollo. Sin coste mientras dure la fase de pruebas.</p>
+  </div>
+  <figure class="app" style="margin:0" aria-label="Panel de Vencejo con datos de una ferretería de ejemplo">
+   <div class="app-bar"><b>vencejo</b><small>Ferretería El Tornillo · demo</small><div class="tabs"><i>Panel</i><span>Inventario</span><span>Pedidos</span><span>Distribuidoras</span></div></div>
+   <div class="app-body">
+    <div class="kpis">
+     <div class="kpi"><b>31</b><span>Productos</span></div>
+     <div class="kpi r"><b>4</b><span>En stock bajo</span></div>
+     <div class="kpi r"><b>2</b><span>Agotados</span></div>
+     <div class="kpi"><b>3</b><span>Por aprobar</span></div>
+    </div>
+    <div class="panel">
+     <h4>Avisos de stock bajo</h4>
+     <div class="fila"><div>Clavo acero 30 mm<small>Tornillería · 0 de mínimo 4 cajas</small></div><div class="barra-c"><div class="barra"><em style="left:40%"></em></div></div><span class="sug">+10</span></div>
+     <div class="fila"><div>Pilas alcalinas AA (pack 4)<small>Electricidad · 0 de mínimo 6</small></div><div class="barra-c"><div class="barra"><em style="left:25%"></em></div></div><span class="sug">+24</span></div>
+     <div class="fila"><div>Tornillo madera 4×40<small>Tornillería · 3 de mínimo 5 cajas</small></div><div class="barra-c"><div class="barra"><i style="width:20%"></i><em style="left:34%"></em></div></div><span class="sug">+12</span></div>
+    </div>
+    <div class="propuesta"><p><b>Pedido preparado para Suministros Levante.</b> 4 productos, 186,40 €. Llega el jueves.</p><span class="ok">Revisar y aprobar</span></div>
+   </div>
+  </figure>
+ </div>
+</section>
+
+<section class="band" id="problema">
+ <div class="in">
+  <h2>Llevar el stock a ojo sale caro.</h2>
+  <p class="lead">En una tienda pequeña el inventario vive en una libreta, en una hoja de cálculo o en la cabeza de quien atiende. Funciona hasta que no funciona.</p>
+  <div class="prob">
+   <div><b>«No me queda»</b><p>El cliente pide algo que se acabó ayer y se va a la gran superficie. No vuelve.</p></div>
+   <div><b>Pedidos a última hora</b><p>Llamadas y WhatsApps a la distribuidora con prisas, olvidos y portes de más.</p></div>
+   <div><b>Dinero en la estantería</b><p>Se compra de más por miedo a quedarse sin nada, y el género parado no se cobra.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band como" id="como">
+ <div class="in">
+  <h2>Cómo funciona</h2>
+  <p class="lead">Como un buen encargado que no se toma vacaciones. Vencejo propone, tú decides.</p>
+  <div class="pasos">
+   <div class="paso"><span class="num">1</span><h3>Das de alta tu género</h3><p>Productos, stock actual, mínimo y distribuidora de cada uno. Se hace una vez.</p></div>
+   <div class="paso"><span class="num">2</span><h3>Vencejo vigila</h3><p>Cada venta y cada entrada actualiza el stock. Cuando algo baja del mínimo, te avisa.</p></div>
+   <div class="paso"><span class="num">3</span><h3>El agente prepara el pedido</h3><p>Agrupa lo que falta por distribuidora, calcula cantidades y deja el borrador listo.</p></div>
+   <div class="paso sol"><span class="num">4</span><h3>Tú apruebas</h3><p>Revisas, cambias lo que quieras y das el visto bueno. Nada se pide sin tu permiso.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="funciones">
+ <div class="in">
+  <h2>Lo justo para no quedarte sin nada.</h2>
+  <div class="funcs">
+   <div class="func"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><rect x="4" y="6" width="28" height="24" rx="4"/><path d="M4 14h28M13 6v24"/></svg><h3>Inventario claro</h3><p>Todo tu género en una lista: stock, mínimo, categoría y proveedor de cada producto.</p></div>
+   <div class="func"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><path d="M18 5a9 9 0 0 1 9 9v7l3 5H6l3-5v-7a9 9 0 0 1 9-9zM14 30a4 4 0 0 0 8 0"/></svg><h3>Avisos de stock bajo</h3><p>Ves en el panel qué se está acabando y qué ya se agotó, antes de que te lo pida un cliente.</p></div>
+   <div class="func"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><path d="M6 26l8-8 6 6 10-12"/><path d="M24 12h6v6"/></svg><h3>Movimientos</h3><p>Ventas, entradas y ajustes quedan registrados con fecha. Sabes qué pasó y cuándo.</p></div>
+   <div class="func"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><rect x="7" y="4" width="22" height="28" rx="3"/><path d="M12 12h12M12 18h12M12 24h7"/></svg><h3>Pedidos preparados</h3><p>El agente convierte los avisos en borradores de pedido por distribuidora, con cantidades sugeridas.</p></div>
+   <div class="func"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><path d="M7 18l7 7 15-15"/></svg><h3>Tú tienes la última palabra</h3><p>Ningún pedido sale sin tu aprobación. Puedes editarlo, aprobarlo o descartarlo.</p></div>
+   <div class="func"><svg viewBox="0 0 36 36" fill="none" stroke="var(--sol)" stroke-width="2.5"><path d="M4 26h20V12H4zM24 17h5l3 4v5h-8"/><circle cx="10" cy="28" r="3"/><circle cx="27" cy="28" r="3"/></svg><h3>Tus distribuidoras</h3><p>Guarda sus catálogos, precios y plazos de entrega para que cada pedido vaya a quien toca.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band quien" id="para-quien">
+ <div class="in">
+  <div>
+   <h2>Hecho para tiendas de barrio.</h2>
+   <p class="lead">Para negocios con poco stock y poco tiempo, que no necesitan un programa de gran empresa sino algo que se entienda a la primera.</p>
+   <ul>
+    <li>Sin instalaciones: se usa desde el navegador, en el ordenador o el móvil.</li>
+    <li>Pensado para cientos de productos, no para cien mil.</li>
+    <li>Con palabras de mostrador, no de almacén logístico.</li>
+   </ul>
+  </div>
+  <div class="tiendas" aria-label="Tipos de tienda">
+   <span class="d">Ferreterías</span><span>Ultramarinos</span><span>Droguerías</span><span>Papelerías</span><span>Tiendas de mascotas</span><span>Bazares</span><span>Herbolarios</span><span>Tiendas de electricidad</span><span>Bodegas</span>
+  </div>
+ </div>
+</section>
+
+<section class="band final">
+ <div class="in">
+  <div class="caja demo" id="demo">
+   <h2>Pruébalo con una ferretería de ejemplo.</h2>
+   <p>La demo trae «Ferretería El Tornillo» con 31 productos y tres distribuidoras. Simula un día de ventas y mira cómo Vencejo prepara los pedidos.</p>
+   <div class="ctas" style="display:flex;flex-wrap:wrap;gap:12px">
+    <a class="btn linea" id="enlace-demo" href="https://github.com/rgr05/vencejo">Ver el proyecto en GitHub</a>
+   </div>
+   <p id="demo-estado" style="font-size:14px">La demo online se publica muy pronto. Mientras, puedes ver el código o apuntarte para que te avisemos.</p>
+  </div>
+  <div class="caja espera" id="espera">
+   <h2 style="font-size:clamp(26px,3vw,34px)">Lista de espera gratuita</h2>
+   <p>Déjanos tus datos y te avisamos cuando puedas usar Vencejo en tu tienda. Sin compromiso.</p>
+   <form id="form-espera">
+    <div class="duo">
+     <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" autocomplete="name" required></div>
+     <div><label for="tienda">Tipo de tienda</label>
+      <select id="tienda" name="tienda"><option>Ferretería</option><option>Ultramarinos</option><option>Droguería</option><option>Papelería</option><option>Otra</option></select></div>
+    </div>
+    <div><label for="correo">Correo electrónico</label><input id="correo" name="correo" type="email" autocomplete="email" required></div>
+    <button class="btn sol" type="submit">Apuntarme</button>
+    <p class="aviso">Se abrirá tu programa de correo con el mensaje listo para enviar a <a href="mailto:vencejo.app@gmail.com">vencejo.app@gmail.com</a>. Solo usaremos tu correo para avisarte de Vencejo.</p>
+    <p id="gracias" hidden>Te hemos preparado el correo. Si no se ha abierto, escríbenos a vencejo.app@gmail.com con tu nombre y tu tipo de tienda.</p>
+   </form>
+  </div>
+ </div>
+</section>
+</main>
+
+<footer class="band" style="padding-block:36px">
+ <div class="in">
+  <a class="marca" href="#inicio"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="47" cy="16.5" r="5.5" fill="#E8693C"/><g fill="#fff" transform="translate(32 34) rotate(-18) scale(.9) translate(-32 -32)"><use href="#ave"/></g></svg>vencejo</a>
+  <p>El vencejo pasa meses volando sin posarse y siempre vuelve a los tejados del barrio. Así queremos cuidar tu stock.</p>
+  <p style="flex:0 1 auto">Contacto: <a href="mailto:vencejo.app@gmail.com">vencejo.app@gmail.com</a> · <a href="https://github.com/rgr05/vencejo">GitHub</a></p>
+ </div>
+</footer>
+
+<script>
+{
+ // Cuando la demo esté publicada en Render, pon aquí su dirección.
+ const DEMO_URL = '';
+ if (DEMO_URL) {
+  const a = document.getElementById('enlace-demo');
+  a.href = DEMO_URL; a.textContent = 'Abrir la demo'; a.classList.remove('linea'); a.style.cssText = 'background:#fff;color:#16233F';
+  document.getElementById('demo-estado').textContent = 'Es una demo con datos de ejemplo: puedes tocar todo sin miedo.';
+ }
+ const f = document.getElementById('form-espera');
+ f.addEventListener('submit', e => {
+  e.preventDefault();
+  const n = f.nombre.value.trim(), t = f.tienda.value, c = f.correo.value.trim();
+  const asunto = 'Lista de espera Vencejo';
+  const cuerpo = `Hola, quiero apuntarme a la lista de espera de Vencejo.\n\nNombre: ${n}\nTipo de tienda: ${t}\nCorreo: ${c}`;
+  location.href = 'mailto:vencejo.app@gmail.com?subject=' + encodeURIComponent(asunto) + '&body=' + encodeURIComponent(cuerpo);
+  document.getElementById('gracias').hidden = false;
+ });
+}
+</script>
+</body>
+</html>
