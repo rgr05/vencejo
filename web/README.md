@@ -37,7 +37,11 @@ una dirección de vista previa propia.
 
 ## Versión de prueba de la app (`/app/`)
 
-En https://vencejo.vencejo-app.workers.dev/app/ está la app completa (panel, escáner, pedidos, temporada,
+**Ahora no se publica.** Mientras Vencejo esté en desarrollo no se ofrece la demo: `web/.assetsignore` deja
+la carpeta `app/` fuera de lo que sube Cloudflare, y la web no la enlaza. Además `web/_redirects` manda `/app/` a la portada. Para volver
+a publicarla, borra la línea `app` de `web/.assetsignore` y las dos de `web/_redirects`.
+
+Es la app completa (panel, escáner, pedidos, temporada,
 portal de distribuidoras, asistente de bienvenida) con datos de ejemplo de un ultramarinos.
 No tiene servidor: la API la responde el propio navegador (`frontend/src/demo/`) y lo que hace cada persona
 se guarda solo en su navegador. La franja de arriba lo explica y permite empezar de nuevo.
@@ -48,9 +52,8 @@ para que la versión de prueba no se quede atrás. El build normal (`npm run bui
 
 ## Cambios habituales
 
-- **Enlace a la demo**: `DEMO_URL` al final de `index.html` apunta a la versión de prueba (`/app/`); vacío = «muy pronto».
-  El botón cambia solo a «Abrir la demo».
-- **Lista de espera**: el formulario prepara un correo a `vencejo.app@gmail.com` (coste cero, sin servidor).
+- **Seguir el desarrollo**: el bloque `#seguir` invita a seguir a @VencejoAI en X o a escribir a `vencejo.app@gmail.com`.
+- **«Avísame cuando esté listo»**: el formulario prepara un correo a `vencejo.app@gmail.com` (coste cero, sin servidor).
   Si más adelante quieres guardar los registros solos, se puede cambiar por un formulario gratuito como Formspree.
 - **Dominio propio** (opcional): en el proyecto de Cloudflare Pages → **Custom domains**.
 - **Verla en local**: abre `web/index.html` en el navegador.

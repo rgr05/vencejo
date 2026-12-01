@@ -374,7 +374,7 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="47" cy="16.5" r="5.5" fill="#E8693C"/><g fill="#fff" transform="translate(32 34) rotate(-18) scale(.9) translate(-32 -32)"><use href="#ave"/></g></svg>vencejo</a>
   <nav aria-label="Secciones"><a href="#simulador">Simulador</a><a href="#como">Cómo funciona</a><a href="#calculadora">Calculadora</a><a href="#preguntas">Preguntas</a></nav>
   <button class="tema" id="tema" type="button" aria-label="Cambiar a modo oscuro"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="luna" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/><g class="sol"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg></button>
-  <a class="btn sol" href="#espera">Lista de espera</a>
+  <a class="btn sol" href="#seguir">Sigue el desarrollo</a>
  </div>
 </header>
 
@@ -395,10 +395,10 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
    <h1>Lo que necesitas, <span>siempre a mano.</span></h1>
    <p class="lead">Te avisa antes de que algo se acabe y te prepara el pedido. Tú solo apruebas.</p>
    <div class="ctas">
-    <a class="btn sol" href="#simulador">Pruébalo aquí mismo</a>
-    <a class="btn linea" href="#espera">Apúntate gratis</a>
+    <a class="btn sol" href="#simulador">Mira cómo funciona</a>
+    <a class="btn linea" href="#seguir">Sigue el desarrollo</a>
    </div>
-   <p class="nota">Gratis durante las pruebas.</p>
+   <p class="nota">En desarrollo. Contamos cada avance en <a href="https://x.com/VencejoAI">@VencejoAI</a>.</p>
   </div>
   <section class="app sim" id="simulador" aria-labelledby="sim-t">
    <div class="app-bar"><b>vencejo</b><small id="sim-nombre">Ultramarinos La Esquina · simulador</small><span class="vivo">En directo</span></div>
@@ -406,7 +406,7 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
     <div class="sim-tipo" id="sim-tipo" role="group" aria-label="Elige un negocio de ejemplo">
      <button type="button" data-esc="alim" aria-pressed="true">Alimentación</button><button type="button" data-esc="ferr" aria-pressed="false">Ferretería</button><button type="button" data-esc="pape" aria-pressed="false">Papelería</button><button type="button" data-esc="casa" aria-pressed="false">En casa</button>
     </div>
-    <p class="sim-intro" id="sim-t"><b>Pruébalo:</b> vende y mira qué pasa al bajar del mínimo.</p>
+    <p class="sim-intro" id="sim-t"><b>Así funciona:</b> vende y mira qué pasa al bajar del mínimo.</p>
     <div class="kpis">
      <div class="kpi"><b id="k-vend">0</b><span>Vendidos hoy</span></div>
      <div class="kpi" id="kc-bajo"><b id="k-bajo">0</b><span>En stock bajo</span></div>
@@ -511,7 +511,7 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
  <div class="in faq">
   <h2 class="rv">Preguntas rápidas</h2>
   <div class="rv" style="--d:1">
-   <details><summary>¿Cuánto cuesta?</summary><p>Nada durante la fase de pruebas.</p></details>
+   <details><summary>¿Cuándo podré usarlo?</summary><p>Vencejo está en desarrollo y no lo abriremos hasta que esté terminado. Lo anunciaremos en <a href="https://x.com/VencejoAI">@VencejoAI</a> y avisaremos a quien nos haya escrito.</p></details>
    <details><summary>¿Hay que instalar algo?</summary><p>No. Funciona en el navegador, en el ordenador o en el móvil.</p></details>
    <details><summary>¿Pide sin preguntarme?</summary><p>Nunca. Prepara el pedido y tú lo apruebas, lo cambias o lo descartas.</p></details>
    <details><summary>¿Sirve sin tener negocio?</summary><p>Sí. Lleva tu despensa y te prepara la lista de la compra.</p></details>
@@ -521,17 +521,18 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
 
 <section class="band final">
  <div class="in">
-  <div class="caja demo" id="demo">
-   <h2>Prueba la app.</h2>
-   <p>Una tienda de ejemplo con 31 productos y tres proveedores.</p>
+  <div class="caja demo" id="seguir">
+   <h2>Síguelo mientras lo construimos.</h2>
+   <p>Vencejo está en desarrollo. Contamos cada avance, y lo que aprendemos por el camino, en X.</p>
    <div class="ctas" style="display:flex;flex-wrap:wrap;gap:12px">
-    <a class="btn linea" id="enlace-demo" href="https://github.com/rgr05/vencejo">Ver el proyecto en GitHub</a>
+    <a class="btn" href="https://x.com/VencejoAI" style="background:#fff;color:#16233F">Seguir a @VencejoAI</a>
+    <a class="btn linea" href="mailto:vencejo.app@gmail.com">Escríbenos</a>
    </div>
-   <p id="demo-estado" style="font-size:14px">Demo online muy pronto.</p>
+   <p style="font-size:14px">¿Tienes una tienda y quieres contarnos cómo llevas el stock? Escríbenos a vencejo.app@gmail.com.</p>
   </div>
   <div class="caja espera" id="espera">
-   <h2 style="font-size:clamp(26px,3vw,34px)">Lista de espera</h2>
-   <p>Te avisamos cuando puedas usarlo. Gratis y sin compromiso.</p>
+   <h2 style="font-size:clamp(26px,3vw,34px)">Avísame cuando esté listo</h2>
+   <p>Te escribimos una sola vez, cuando Vencejo se pueda usar.</p>
    <form id="form-espera">
     <div class="duo">
      <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" autocomplete="name" required></div>
@@ -539,7 +540,7 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
       <select id="tienda" name="tienda"><option>Alimentación</option><option>Ferretería</option><option>Papelería</option><option>Droguería</option><option>Otro comercio</option><option>Para casa</option></select></div>
     </div>
     <div><label for="correo">Correo electrónico</label><input id="correo" name="correo" type="email" autocomplete="email" required></div>
-    <button class="btn sol" type="submit">Apuntarme</button>
+    <button class="btn sol" type="submit">Avisarme</button>
     <p class="aviso">Se abre tu correo con el mensaje listo para <a href="mailto:vencejo.app@gmail.com">vencejo.app@gmail.com</a>. Solo lo usamos para avisarte.</p>
     <p id="gracias" hidden>Correo preparado. Si no se abre, escríbenos a vencejo.app@gmail.com.</p>
    </form>
@@ -558,19 +559,12 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
 
 <script>
 {
- // Dirección de la demo: la versión de prueba (carpeta app/, sin servidor). Cuando Render esté listo se puede cambiar.
- const DEMO_URL = '/app/';
- if (DEMO_URL) {
-  const a = document.getElementById('enlace-demo');
-  a.href = DEMO_URL; a.textContent = 'Abrir la demo'; a.classList.remove('linea'); a.style.cssText = 'background:#fff;color:#16233F';
-  document.getElementById('demo-estado').textContent = 'Datos de ejemplo: toca todo sin miedo.';
- }
  const f = document.getElementById('form-espera');
  f.addEventListener('submit', e => {
   e.preventDefault();
   const n = f.nombre.value.trim(), t = f.tienda.value, c = f.correo.value.trim();
-  const asunto = 'Lista de espera Vencejo';
-  const cuerpo = `Hola, quiero apuntarme a la lista de espera de Vencejo.\n\nNombre: ${n}\nUso: ${t}\nCorreo: ${c}`;
+  const asunto = 'Avísame cuando Vencejo esté listo';
+  const cuerpo = `Hola, avisadme cuando Vencejo esté listo.\n\nNombre: ${n}\nUso: ${t}\nCorreo: ${c}`;
   location.href = 'mailto:vencejo.app@gmail.com?subject=' + encodeURIComponent(asunto) + '&body=' + encodeURIComponent(cuerpo);
   document.getElementById('gracias').hidden = false;
  });
@@ -682,7 +676,7 @@ button:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outli
  // Cada escenario es un negocio (o una casa) de ejemplo con sus productos y dos proveedores.
  const NEGOCIO = {
   usar: 'Vender 1', usarAria: 'Vender una unidad de', usados: 'Vendidos hoy', dia: 'Simular un día de ventas',
-  intro: '<b>Pruébalo:</b> vende y mira qué pasa al bajar del mínimo.',
+  intro: '<b>Así funciona:</b> vende y mira qué pasa al bajar del mínimo.',
   pedido: 'Pedido para', aprobar: 'Aprobar pedido', confirmado: n => `Pedido a ${n} enviado.`, llega: 'llega el',
   perdida: (k, nom) => `${k === 1 ? '1 venta perdida' : `${k} ventas perdidas`}: no quedaba ${nom}.`,
   vacio: '<b>Todo en orden.</b> Vencejo vigila mientras tú atiendes.'
