@@ -7,7 +7,10 @@ import org.springframework.transaction.annotation.Transactional;
 import com.vencejo.comun.NoEncontradoException;
 import com.vencejo.comun.ReglaNegocioException;
 import com.vencejo.producto.Producto;
-import com.vencejo.producto.ProductoRepository;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityNotFoundException;
+import jakarta.persistence.LockModeType;
 
 /**
  * El único sitio donde cambia el stock.
@@ -18,13 +21,13 @@ import com.vencejo.producto.ProductoRepository;
 @Service
 public class StockService {
 
-    private final ProductoRepository productoRepository;
+    private final EntityManager entityManager;
     private final MovimientoRepository movimientoRepository;
     private final ApplicationEventPublisher eventos;
 
-    public StockService(ProductoRepository productoRepository, MovimientoRepository movimientoRepository,
+    public StockService(EntityManager entityManager, MovimientoRepository movimientoRepository,
                         ApplicationEventPublisher eventos) {
-        this.productoRepository = productoRepository;
+        this.entityManager = entityManager;
         this.movimientoRepository = movimientoRepository;
         this.eventos = eventos;
     }
@@ -42,8 +45,7 @@ public class StockService {
 
     @Transactional
     public Movimiento registrar(Long productoId, TipoMovimiento tipo, int cantidad, String motivo, Long pedidoId) {
-        Producto producto = productoRepository.findByIdParaActualizar(productoId)
-                .orElseThrow(() -> new NoEncontradoException("No existe el producto " + productoId));
+        Producto producto = leerBloqueado(productoId);
 
         int variacion = calcularVariacion(tipo, cantidad);
         int nuevoStock;
@@ -63,6 +65,27 @@ public class StockService {
             eventos.publishEvent(new ProductoEntroEnStockBajo(producto.getId()));
         }
         return movimientoRepository.save(new Movimiento(producto, tipo, cantidad, motivo, pedidoId));
+    }
+
+    /**
+     * Bloquea la fila del producto (SELECT ... FOR UPDATE) y devuelve su stock REAL en ese momento.
+     *
+     * Ojo: una consulta con bloqueo no basta. Si el producto ya se había leído antes en esta misma
+     * transacción (p. ej. la simulación hace findAll), Hibernate bloquea la fila pero devuelve la copia
+     * vieja que tenía en memoria, y se perdería lo que otra transacción guardó entre medias.
+     * Por eso usamos refresh con bloqueo: siempre relee la fila bajo el bloqueo, con una sola consulta
+     * (getReference no va a la base de datos). El flush previo escribe antes los cambios pendientes de
+     * esta transacción, para que el refresh no los borre (p. ej. dos líneas del mismo producto).
+     */
+    private Producto leerBloqueado(Long productoId) {
+        try {
+            Producto producto = entityManager.getReference(Producto.class, productoId);
+            entityManager.flush();
+            entityManager.refresh(producto, LockModeType.PESSIMISTIC_WRITE);
+            return producto;
+        } catch (EntityNotFoundException e) {
+            throw new NoEncontradoException("No existe el producto " + productoId);
+        }
     }
 
     /** Traduce el tipo de movimiento a cuánto sube (+) o baja (-) el stock. */

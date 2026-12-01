@@ -2,8 +2,10 @@ package com.vencejo.onboarding;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -87,6 +89,34 @@ class LectorCsvProductosTest {
         List<String> errores = new ArrayList<>();
         assertThat(LectorCsvProductos.precio("1.234,50 €", errores)).isEqualByComparingTo("1234.50");
         assertThat(errores).isEmpty();
+    }
+
+    @Test
+    void rechazaRapidoLosPreciosConExponente() {
+        // Sin validar, «1E+60000000» tarda ~30 s en redondearse y «1e-1000000000» lanza ArithmeticException (500)
+        for (String raro : List.of("1E+60000000", "1e-1000000000", "1E+1000000000", "2,5e3")) {
+            List<String> errores = new ArrayList<>();
+            BigDecimal precio = assertTimeoutPreemptively(Duration.ofSeconds(1),
+                    () -> LectorCsvProductos.precio(raro, errores));
+            assertThat(precio).as(raro).isNull();
+            assertThat(errores).as(raro).containsExactly("El precio «" + raro + "» no es un número");
+        }
+    }
+
+    @Test
+    void siguenValiendoLosPreciosNormales() {
+        List<String> errores = new ArrayList<>();
+        assertThat(LectorCsvProductos.precio("12,5 €", errores)).isEqualByComparingTo("12.50");
+        assertThat(LectorCsvProductos.precio("4.20", errores)).isEqualByComparingTo("4.20");
+        assertThat(LectorCsvProductos.precio("7", errores)).isEqualByComparingTo("7.00");
+        assertThat(LectorCsvProductos.precio("0,333333333333333", errores)).isEqualByComparingTo("0.33");
+        assertThat(LectorCsvProductos.precio("99999999", errores)).isEqualByComparingTo("99999999");
+        assertThat(errores).isEmpty();
+
+        LectorCsvProductos.precio("123456789", errores);
+        LectorCsvProductos.precio("-3", errores);
+        assertThat(errores).containsExactly("El precio «123456789» es demasiado grande",
+                "El precio no puede ser negativo");
     }
 
     @Test

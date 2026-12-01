@@ -25,7 +25,10 @@ import jakarta.servlet.http.HttpServletResponse;
  *
  * 1. CONTRASEÑA OPCIONAL. Si defines las variables de entorno DEMO_USUARIO y DEMO_CLAVE, el navegador
  *    pide usuario y contraseña al abrir la web (autenticación "Basic" de HTTP, sin pantallas nuevas).
- *    Si no las defines, la demo sigue abierta como hasta ahora.
+ *    Si no las defines, se puede LEER (la app carga) pero NO CAMBIAR nada: cualquier petición que cambie
+ *    datos responde 503. Así una instalación con datos reales que olvidó la contraseña no queda expuesta
+ *    (por ejemplo, a que un desconocido vacíe todas las tablas con /api/onboarding/empezar).
+ *    Para la demo pública, abierta a propósito, hay que decirlo explícitamente con DEMO_ABIERTA=true.
  *    Ojo: Basic solo es seguro sobre HTTPS (Render lo da), porque la contraseña viaja en cada petición.
  *
  * 2. LÍMITE DE PETICIONES. Las peticiones que CAMBIAN datos (POST, PUT...) se cuentan por IP y por minuto.
@@ -39,6 +42,9 @@ import jakarta.servlet.http.HttpServletResponse;
  *    Las rutas libres se comprueban con una expresión estricta: nada de "..", ";" ni "%" que pueda
  *    disfrazar /api/portal/../pedidos. Y la API del portal tiene su propio límite, también en lecturas.
  *
+ * 4. TAMAÑO DEL CUERPO. Más de 64 KB se rechaza con 413: de entrada si lo dice Content-Length, y al leerlo
+ *    (CuerpoLimitadoRequest) si no lo dice, como en "Transfer-Encoding: chunked".
+ *
  * /api/salud queda siempre libre: Render la usa para saber si la app está viva.
  */
 @Component
@@ -50,6 +56,7 @@ public class ProteccionDemoFilter extends OncePerRequestFilter {
     static final String RUTA_SALUD = "/api/salud";
     /** Ninguna petición de esta API necesita más de 64 KB: lo demás se rechaza sin leerlo. */
     static final long MAX_CUERPO_BYTES = 64 * 1024;
+    public static final String MENSAJE_DEMASIADO_GRANDE = "La petición es demasiado grande.";
     /** Rutas que no piden la contraseña de la demo (ver punto 3). Solo letras, números, "_", "-" y ".". */
     static final Pattern RUTAS_SIN_CONTRASENA = Pattern.compile(
             "/portal|/api/portal(/[A-Za-z0-9_-]+)*|/assets/[A-Za-z0-9][A-Za-z0-9._-]*|/favicon\\.(svg|ico)");
@@ -59,6 +66,8 @@ public class ProteccionDemoFilter extends OncePerRequestFilter {
             "/api/onboarding/empezar");
 
     private final byte[] credencialEsperada; // null = sin contraseña
+    /** Sin contraseña: true = demo pública abierta a propósito; false = solo lectura. */
+    private final boolean demoAbierta;
     private final LimitadorPeticiones escrituras;
     private final LimitadorPeticiones caras;
     private final LimitadorPeticiones portal;
@@ -67,15 +76,21 @@ public class ProteccionDemoFilter extends OncePerRequestFilter {
                                 @Value("${vencejo.demo.clave:}") String clave,
                                 @Value("${vencejo.demo.escrituras-por-minuto:60}") int escriturasPorMinuto,
                                 @Value("${vencejo.demo.acciones-caras-por-minuto:6}") int carasPorMinuto,
-                                @Value("${vencejo.demo.portal-por-minuto:120}") int portalPorMinuto) {
+                                @Value("${vencejo.demo.portal-por-minuto:120}") int portalPorMinuto,
+                                @Value("${vencejo.demo.abierta:false}") boolean demoAbierta) {
         boolean conClave = !usuario.isBlank() && !clave.isBlank();
         this.credencialEsperada = conClave ? (usuario + ":" + clave).getBytes(StandardCharsets.UTF_8) : null;
+        this.demoAbierta = demoAbierta;
         this.escrituras = new LimitadorPeticiones(escriturasPorMinuto, escriturasPorMinuto * 10);
         this.caras = new LimitadorPeticiones(carasPorMinuto, carasPorMinuto * 10);
         this.portal = new LimitadorPeticiones(portalPorMinuto, portalPorMinuto * 10);
         log.info("Protección de la demo: contraseña {}, {} cambios/min por IP, {} acciones caras/min por IP",
                 conClave ? "ACTIVADA" : "desactivada (define DEMO_USUARIO y DEMO_CLAVE para activarla)",
                 escriturasPorMinuto, carasPorMinuto);
+        if (!conClave && !demoAbierta) {
+            log.warn("Sin DEMO_USUARIO/DEMO_CLAVE y sin DEMO_ABIERTA=true: la API es de SOLO LECTURA "
+                    + "(las peticiones que cambian datos responden 503)");
+        }
     }
 
     @Override
@@ -101,9 +116,26 @@ public class ProteccionDemoFilter extends OncePerRequestFilter {
             responder(response, HttpServletResponse.SC_UNAUTHORIZED, "Hace falta usuario y contraseña para usar la demo.");
             return;
         }
-        if (request.getContentLengthLong() > MAX_CUERPO_BYTES) {
-            responder(response, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE, "La petición es demasiado grande.");
+        // Sin contraseña y sin haber abierto la demo a propósito: solo lectura (salvo el portal, ver punto 3).
+        // Se usa la expresión estricta de rutas libres para que /api/portal/../onboarding/empezar no se cuele.
+        if (credencialEsperada == null && !demoAbierta && !esLectura(request.getMethod())
+                && !RUTAS_SIN_CONTRASENA.matcher(ruta).matches()) {
+            log.warn("Cambio rechazado (sin contraseña configurada): {} {} desde {}", request.getMethod(), ruta,
+                    ipDelCliente(request));
+            responder(response, HttpServletResponse.SC_SERVICE_UNAVAILABLE,
+                    "Esta instalación no tiene contraseña, así que de momento solo se pueden consultar datos. "
+                    + "Para poder hacer cambios, configura DEMO_USUARIO y DEMO_CLAVE (o DEMO_ABIERTA=true si es "
+                    + "una demo pública).");
             return;
+        }
+        long longitud = request.getContentLengthLong();
+        if (longitud > MAX_CUERPO_BYTES) {
+            responder(response, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE, MENSAJE_DEMASIADO_GRANDE);
+            return;
+        }
+        if (longitud < 0) {
+            // Sin Content-Length (p. ej. "chunked") no sabemos el tamaño de antemano: se corta al leerlo
+            request = new CuerpoLimitadoRequest(request, MAX_CUERPO_BYTES);
         }
         if (!esLectura(request.getMethod())) {
             String ip = ipDelCliente(request);
@@ -114,7 +146,27 @@ public class ProteccionDemoFilter extends OncePerRequestFilter {
                 return;
             }
         }
-        chain.doFilter(request, response);
+        try {
+            chain.doFilter(request, response);
+        } catch (IOException | ServletException e) {
+            // Normalmente ApiExceptionHandler ya convierte el cuerpo excesivo en 413. Esto es la red de
+            // seguridad por si alguien lee el cuerpo fuera de un controlador y la excepción llega hasta aquí.
+            if (!causadoPorCuerpoGrande(e) || response.isCommitted()) {
+                throw e;
+            }
+            response.reset();
+            responder(response, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE, MENSAJE_DEMASIADO_GRANDE);
+        }
+    }
+
+    /** ¿Está CuerpoDemasiadoGrandeException en la cadena de causas? (Spring suele envolverla). */
+    public static boolean causadoPorCuerpoGrande(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof CuerpoLimitadoRequest.CuerpoDemasiadoGrandeException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void demasiadas(HttpServletRequest request, HttpServletResponse response, String ruta)

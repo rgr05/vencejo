@@ -120,11 +120,11 @@ export default function PasoMinimos({ onAnterior, onSiguiente }: Props) {
                   </td>
                   <td className="num" data-l="Tienes">{p.stockActual} {p.unidad}</td>
                   <td className="num" data-l="Mínimo">
-                    <input className="input-cantidad" type="number" min={0} value={v.minimo}
+                    <input className="input-cantidad" type="number" inputMode="numeric" min={0} value={v.minimo}
                       aria-label={`Mínimo de ${p.nombre}`} onChange={(e) => cambiar(p.id, 'minimo', e.target.value)} />
                   </td>
                   <td className="num" data-l="Objetivo">
-                    <input className="input-cantidad" type="number" min={0} value={v.objetivo}
+                    <input className="input-cantidad" type="number" inputMode="numeric" min={0} value={v.objetivo}
                       aria-label={`Objetivo de ${p.nombre}`} onChange={(e) => cambiar(p.id, 'objetivo', e.target.value)} />
                   </td>
                   <td data-l="Quedaría"><EstadoBadge estado={estado} /></td>

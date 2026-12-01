@@ -143,7 +143,8 @@ prueba `llama3.2:1b` (más pequeño). Se configura con variables de entorno:
 | `OLLAMA_URL` | `http://localhost:11434` | Dónde escucha Ollama |
 | `OLLAMA_MODELO` | `qwen2.5:3b` | Modelo a usar |
 | `SEGUNDOS_ENTREGA` | `20` | Cuánto tarda la distribuidora simulada en «entregar» |
-| `PERMITIR_REINICIO` | `true` | Si el asistente de bienvenida puede vaciar los datos para empezar de cero |
+| `PERMITIR_REINICIO` | `false` | Si el asistente de bienvenida puede vaciar los datos para empezar de cero (solo `true` en la demo de ejemplo) |
+| `DEMO_ABIERTA` | `false` | Sin `DEMO_USUARIO`/`DEMO_CLAVE` la API es de solo lectura; `true` abre la demo pública para que cualquiera cambie datos |
 
 ## Predicción de demanda por temporada
 

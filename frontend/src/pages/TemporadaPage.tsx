@@ -196,17 +196,28 @@ function Cambio({ antes, despues }: { antes: number; despues: number }) {
   )
 }
 
-/** Barras de ventas de los últimos 12 meses. Para lectores de pantalla, la misma información en texto. */
+/**
+ * Barras de ventas de los últimos 12 meses, con el mes que manda en la previsión resaltado en terracota
+ * (el mismo mes del año pasado), para que se vea de un vistazo por qué se sugiere el cambio.
+ * Para lectores de pantalla, la misma información en texto.
+ */
 function GraficoAnio({ p }: { p: Prevision }) {
   const max = Math.max(1, ...p.ultimoAnio.map((m) => m.unidades))
+  const clave = p.mesClave?.slice(0, 3).toLowerCase() ?? null
+  const esClave = (m: Prevision['ultimoAnio'][number]) => clave !== null && m.etiqueta.slice(0, 3).toLowerCase() === clave
+  const hayClave = p.ultimoAnio.some(esClave)
   const descripcion = 'Ventas de los últimos 12 meses: ' +
     p.ultimoAnio.map((m) => `${m.etiqueta} ${m.unidades}`).join(', ') + '.'
   return (
     <figure className="grafico-anio">
-      <figcaption className="secundario">Lo que vendiste el último año</figcaption>
+      <figcaption className="secundario">
+        Lo que vendiste el último año
+        {hayClave && <> · <span className="leyenda-clave" aria-hidden="true" /> {p.mesClave}</>}
+      </figcaption>
       <div className="barras" role="img" aria-label={descripcion}>
         {p.ultimoAnio.map((m) => (
-          <div key={m.mes} className="barra-mes" title={`${m.etiqueta}: ${unidades(m.unidades, p.unidad)}`}>
+          <div key={m.mes} className={`barra-mes${esClave(m) ? ' barra-mes-clave' : ''}`}
+            title={`${m.etiqueta}: ${unidades(m.unidades, p.unidad)}`}>
             <div className="barra-mes-relleno" style={{ height: `${Math.max(2, (m.unidades / max) * 100)}%` }} />
             <span className="barra-mes-etiqueta" aria-hidden="true">{m.etiqueta.charAt(0).toUpperCase()}</span>
           </div>

@@ -94,8 +94,8 @@ solo sitio.
 Empezar con tu tienda **vacía todas las tablas** (es una demo de una sola tienda). Por eso:
 
 - La pantalla pide confirmación si hay datos.
-- Se puede desactivar con la variable `PERMITIR_REINICIO=false` (por defecto `true`). En una instalación real con
-  datos de un cliente hay que ponerla a `false`. No hace falta tocar ninguna de las variables que ya existían.
+- Está desactivado por defecto: hay que activarlo con `PERMITIR_REINICIO=true` (solo en la demo de ejemplo). En una
+  instalación real con datos de un cliente debe quedarse en `false`. No hace falta tocar ninguna de las variables que ya existían.
 
 ## La API nueva
 

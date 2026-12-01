@@ -22,6 +22,9 @@
   --agotado: #a93226;
   --atardecer-texto: #b4461c; /* terracota para TEXTO: el de marca no llega a 4,5:1 sobre crema */
   --radio: 10px;
+  /* Movimiento: curvas con salida rápida y duraciones cortas (la interfaz responde al instante) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-rapida: 160ms;
   --fuente-titulos: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
   font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-feature-settings: 'tnum' 1, 'cv11' 1;
@@ -47,7 +50,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px
 
 * { box-sizing: border-box; }
 body { margin: 0; }
-h1 { font-family: var(--fuente-titulos); font-size: 1.75rem; font-weight: 800; letter-spacing: -.01em; margin: 0; }
+h1 { font-family: var(--fuente-titulos); font-size: 1.75rem; font-weight: 800; letter-spacing: -.02em; margin: 0; }
 h2 { font-family: var(--fuente-titulos); font-size: 1.1rem; font-weight: 700; margin: 0 0 12px; }
 a { color: var(--primario); }
 
@@ -61,6 +64,8 @@ a { color: var(--primario); }
 .logo { font-family: var(--fuente-titulos); font-weight: 800; font-size: 1.45rem; letter-spacing: -.01em; color: var(--cal); line-height: 1; }
 .tienda { color: #aeb8cc; font-size: .85rem; border-left: 1px solid #34456a; padding-left: 10px; margin-left: 2px; }
 nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.nav-superior a { display: inline-flex; align-items: center; gap: 6px; }
+.nav-superior svg { opacity: .8; flex-shrink: 0; }
 nav a { padding: 6px 12px; border-radius: var(--radio); text-decoration: none; color: #c9d1e0; }
 nav a:hover { color: #fff; background: rgba(255, 255, 255, .06); }
 nav a.active { color: #fff; font-weight: 600; box-shadow: inset 0 -2px 0 var(--atardecer); border-radius: var(--radio) var(--radio) 0 0; }
@@ -74,6 +79,11 @@ button {
 }
 button:hover:not(:disabled) { background: var(--primario-oscuro); }
 button:disabled { opacity: .6; cursor: default; }
+/* Al pulsar, el botón «se hunde» un poco: el cliente nota que le ha hecho caso (sin mover nada alrededor) */
+button, .boton-grande, .boton-enlace, .kpi {
+  transition: transform var(--dur-rapida) var(--ease-out), background-color var(--dur-rapida) ease, box-shadow var(--dur-rapida) ease;
+}
+button:active:not(:disabled), .boton-grande:active, .boton-enlace:active { transform: scale(.97); }
 .boton-secundario { background: var(--superficie); color: var(--primario); border-color: var(--borde); padding: 5px 10px; }
 .boton-secundario:hover:not(:disabled) { background: var(--tinte); }
 .boton-icono { background: none; border: none; color: var(--texto-suave); font-size: 1.3rem; padding: 0 6px; line-height: 1; }
@@ -87,7 +97,11 @@ button:disabled { opacity: .6; cursor: default; }
   background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio);
   padding: 16px; text-decoration: none; color: var(--texto); display: flex; flex-direction: column; gap: 4px;
 }
-.kpi:hover { border-color: var(--primario); box-shadow: 0 4px 14px rgba(22, 35, 63, .08); }
+/* En táctil, :hover se queda «pegado» tras tocar: el realce solo con ratón */
+@media (hover: hover) and (pointer: fine) {
+  .kpi:hover { border-color: var(--primario); box-shadow: 0 4px 14px rgba(22, 35, 63, .08); }
+}
+.kpi:active { transform: scale(.98); }
 .kpi-valor { font-family: var(--fuente-titulos); font-size: 2.2rem; font-weight: 800; line-height: 1.1; }
 .kpi-texto { color: var(--texto-suave); }
 .kpi-alerta .kpi-valor { color: var(--agotado); }
@@ -141,7 +155,7 @@ input:focus, select:focus { outline: 2px solid var(--cielo); border-color: var(-
 .fila-2 { grid-template-columns: 1fr 1fr; }
 .fila-3 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .acciones { display: flex; gap: 8px; justify-content: flex-end; }
-.nota { color: var(--texto-suave); font-size: .85rem; margin: 8px 0 0; }
+.nota { color: var(--texto-suave); font-size: .85rem; margin: 8px 0 0; max-width: 70ch; }
 .error { color: var(--agotado); background: #fcf0ee; padding: 8px 12px; border-radius: var(--radio); margin: 0; }
 .vacio, .cargando { color: var(--texto-suave); }
 
@@ -151,8 +165,27 @@ input:focus, select:focus { outline: 2px solid var(--cielo); border-color: var(-
 }
 .aviso-simulacion .boton-icono { margin-left: auto; }
 
-.modal-fondo { position: fixed; inset: 0; background: rgba(13, 22, 41, .5); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
-.modal { background: var(--superficie); border-radius: var(--radio); padding: 20px; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; }
+.modal {
+  border: none; padding: 0; color: var(--texto); background: var(--superficie); border-radius: var(--radio);
+  width: calc(100% - 32px); max-width: 560px; max-height: 90vh; overflow-y: auto;
+  box-shadow: 0 18px 48px rgba(13, 22, 41, .25);
+}
+.modal::backdrop { background: rgba(13, 22, 41, .5); }
+.modal:focus { outline: none; }
+.modal-caja { padding: 20px; }
+/* Con una ventana abierta, la página de detrás no se mueve */
+html:has(dialog.modal[open]) { overflow: hidden; }
+/* Entrada suave: aparece y crece un poco (nunca desde cero). Movimiento reducido lo quita. */
+.modal[open] { animation: modal-entra 220ms var(--ease-out); }
+.modal[open]::backdrop { animation: fondo-entra 220ms var(--ease-out); }
+@keyframes modal-entra { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+@keyframes fondo-entra { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .modal::backdrop { animation: none; } }
+/* Hoja inferior (menú «Más» del móvil): sale desde abajo, pegada al pulgar */
+.modal.modal-hoja { margin: auto 0 0; width: 100%; max-width: none; border-radius: 16px 16px 0 0; }
+.modal-hoja .modal-caja { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+.modal-hoja[open] { animation: hoja-entra 260ms var(--ease-out); }
+@keyframes hoja-entra { from { transform: translateY(100%); } }
 .modal-cabecera { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .modal-cabecera h2 { margin: 0; }
 
@@ -354,6 +387,10 @@ section > h2 { margin: 8px 0 12px; }
 .barra-mes { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; }
 .barra-mes-relleno { background: var(--primario); border-radius: 2px 2px 0 0; opacity: .85; }
 .barra-mes-etiqueta { font-size: .7rem; color: var(--texto-suave); text-align: center; line-height: 1.4; }
+/* El mes que manda en la previsión: terracota (contraste 3,2:1 con el blanco, suficiente para un gráfico) */
+.barra-mes-clave .barra-mes-relleno { background: var(--atardecer); opacity: 1; }
+.barra-mes-clave .barra-mes-etiqueta { color: var(--atardecer-texto); font-weight: 700; }
+.leyenda-clave { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--atardecer); vertical-align: -1px; }
 
 .plegable summary { cursor: pointer; font-weight: 600; min-height: 32px; display: list-item; }
 .lista-simple { list-style: none; padding: 0; margin: 12px 0 0; }
@@ -423,4 +460,45 @@ section > h2 { margin: 8px 0 12px; }
   .tabla-movil tfoot td:empty { display: none; }
   .tabla-movil .input-cantidad { width: 88px; min-height: 44px; }
   .tabla-movil select { max-width: 60%; min-height: 44px; }
+}
+
+/* --- Barra de navegación inferior (móvil) --- */
+.barra-inferior { display: none; }
+.lista-mas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.lista-mas a {
+  display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 12px; border-radius: var(--radio);
+  text-decoration: none; color: var(--texto); font-weight: 600; font-size: 1.05rem;
+}
+.lista-mas a:active { background: var(--tinte); }
+.lista-mas a.active { background: var(--tinte); color: var(--primario-oscuro); }
+.lista-mas svg { color: var(--tinta-suave); }
+@media (max-width: 700px) {
+  .nav-superior { display: none; }
+  .barra-inferior {
+    display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; gap: 0;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
+    background: var(--superficie); border-top: 1px solid var(--borde);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 16px rgba(22, 35, 63, .06);
+  }
+  .barra-inferior a, .barra-inferior button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: 52px; padding: 4px 2px; border: none; border-radius: var(--radio); background: none;
+    color: var(--texto-suave); font: inherit; font-size: .75rem; font-weight: 600; text-decoration: none;
+  }
+  .barra-inferior button:hover:not(:disabled) { background: none; }
+  .barra-inferior a.active, .barra-inferior button.active {
+    color: var(--primario-oscuro); border-radius: 0 0 var(--radio) var(--radio); box-shadow: inset 0 3px 0 var(--atardecer);
+  }
+  .barra-inferior a.barra-escanear.active { box-shadow: none; }
+  .barra-inferior a.active svg, .barra-inferior button.active svg { color: var(--atardecer-texto); }
+  /* Escanear, lo más usado en el mostrador: botón grande en el centro */
+  .barra-inferior a.barra-escanear { color: var(--primario-oscuro); }
+  .barra-inferior a.barra-escanear svg {
+    width: 52px; height: 52px; padding: 13px; margin-top: -22px; border-radius: 50%;
+    background: var(--tinta); color: var(--cal); box-shadow: 0 6px 16px rgba(22, 35, 63, .3);
+    border: 3px solid var(--superficie);
+  }
+  .barra-inferior a.barra-escanear.active svg { background: var(--atardecer-texto); color: #fff; }
+  main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 }

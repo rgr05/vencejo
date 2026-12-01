@@ -105,6 +105,7 @@ export default function PedidoBorrador({ pedido, onCambio, onError }: Props) {
                     <input
                       className="input-cantidad"
                       type="number"
+                      inputMode="numeric"
                       min={0}
                       step={l.unidadesPorLote}
                       value={cantidad}
