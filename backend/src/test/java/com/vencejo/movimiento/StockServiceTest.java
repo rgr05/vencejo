@@ -12,6 +12,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 
 import com.vencejo.comun.ReglaNegocioException;
 import com.vencejo.producto.EstadoStock;
@@ -26,6 +27,7 @@ class StockServiceTest {
 
     private ProductoRepository productoRepository;
     private MovimientoRepository movimientoRepository;
+    private ApplicationEventPublisher eventos;
     private StockService service;
     private Producto tornillos;
 
@@ -33,7 +35,8 @@ class StockServiceTest {
     void preparar() {
         productoRepository = mock(ProductoRepository.class);
         movimientoRepository = mock(MovimientoRepository.class);
-        service = new StockService(productoRepository, movimientoRepository);
+        eventos = mock(ApplicationEventPublisher.class);
+        service = new StockService(productoRepository, movimientoRepository, eventos);
 
         // Stock mínimo 5, objetivo 15, y empezamos con 8 cajas
         tornillos = new Producto("TOR-440", "Tornillo 4x40", "Tornillería", "caja", 5, 15, 1L);
@@ -48,6 +51,16 @@ class StockServiceTest {
 
         assertThat(tornillos.getStockActual()).isEqualTo(5);
         assertThat(tornillos.getEstado()).isEqualTo(EstadoStock.BAJO); // 5 <= mínimo 5
+        // Ha cruzado el mínimo: se avisa al agente
+        verify(eventos).publishEvent(new StockService.ProductoEntroEnStockBajo(tornillos.getId()));
+    }
+
+    @Test
+    void siYaEstabaBajoNoSeAvisaOtraVez() {
+        tornillos.cambiarStock(4);
+        service.registrar(1L, TipoMovimiento.SALIDA, 1, "Venta");
+
+        verify(eventos, never()).publishEvent(any());
     }
 
     @Test

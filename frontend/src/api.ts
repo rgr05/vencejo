@@ -65,6 +65,64 @@ export interface ResultadoSimulacion {
   nuevosAvisos: Aviso[]
 }
 
+export type EstadoPedido = 'BORRADOR' | 'APROBADO' | 'ENVIADO' | 'RECIBIDO' | 'RECHAZADO'
+
+export interface LineaPedido {
+  id: number
+  productoId: number
+  sku: string
+  nombre: string
+  unidad: string
+  cantidad: number
+  unidadesPorLote: number
+  precioUnitario: number
+  subtotal: number
+  stockActual: number
+  stockMinimo: number
+  stockObjetivo: number
+}
+
+export interface Pedido {
+  id: number
+  distribuidoraId: number
+  distribuidoraNombre: string
+  diasEntrega: number
+  pedidoMinimo: number
+  llegaAlPedidoMinimo: boolean
+  estado: EstadoPedido
+  origen: 'AGENTE' | 'USUARIO'
+  explicacionAgente: string | null
+  redactadoPor: string | null
+  referenciaDistribuidora: string | null
+  total: number
+  creadoEn: string
+  aprobadoEn: string | null
+  enviadoEn: string | null
+  recibidoEn: string | null
+  rechazadoEn: string | null
+  entregaPrevista: string | null
+  lineas: LineaPedido[]
+}
+
+export interface ResultadoAgente {
+  disparador: string
+  ejecutadoEn: string
+  modo: string
+  avisoModo: string | null
+  productosEnStockBajo: number
+  productosYaEnPedido: number
+  pedidosNuevos: number[]
+  pedidosAmpliados: number[]
+  lineasPropuestas: number
+  productosSinDistribuidora: string[]
+}
+
+export interface EstadoAgente {
+  iaActivada: boolean
+  ollama: { url: string; modelo: string; responde: boolean; modeloDescargado: boolean }
+  ultimaEjecucion: ResultadoAgente | null
+}
+
 export interface ProductoForm {
   sku: string
   nombre: string
@@ -115,7 +173,23 @@ export const api = {
 
   simularDiaDeVentas: () =>
     pedir<ResultadoSimulacion>('/api/simulacion/dia-de-ventas', { method: 'POST' }),
+
+  pedidos: (estado?: EstadoPedido) => pedir<Pedido[]>(`/api/pedidos${estado ? `?estado=${estado}` : ''}`),
+
+  editarLineas: (id: number, cambios: { lineaId: number; cantidad: number }[]) =>
+    pedir<Pedido>(`/api/pedidos/${id}/lineas`, { method: 'PUT', body: JSON.stringify({ cambios }) }),
+
+  aprobarPedido: (id: number) => pedir<Pedido>(`/api/pedidos/${id}/aprobar`, { method: 'POST' }),
+
+  rechazarPedido: (id: number) => pedir<Pedido>(`/api/pedidos/${id}/rechazar`, { method: 'POST' }),
+
+  estadoAgente: () => pedir<EstadoAgente>('/api/agente/estado'),
+
+  ejecutarAgente: () =>
+    pedir<{ resumen: string; resultado: ResultadoAgente }>('/api/agente/ejecutar', { method: 'POST' }),
 }
+
+export const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
 
 export function formatearFecha(iso: string): string {
   return new Date(iso).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })

@@ -135,3 +135,36 @@ dd { margin: 0; }
   .fila-2 { grid-template-columns: 1fr; }
   .cabecera { padding: 12px 16px; }
 }
+
+/* --- Pedidos y agente (paso 3) --- */
+.agente-estado { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 10px 14px; margin: 0 0 16px; color: var(--texto-suave); }
+.agente-estado.agente-ia { border-color: #b9d8cb; background: #f0f7f3; color: var(--texto); }
+code { font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-size: .85em; background: #eef0ec; padding: 1px 5px; border-radius: 4px; }
+
+.pestanas { display: flex; gap: 4px; border-bottom: 1px solid var(--borde); margin-bottom: 16px; overflow-x: auto; }
+.pestana { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; color: var(--texto-suave); padding: 8px 12px; white-space: nowrap; }
+.pestana:hover:not(:disabled) { background: none; color: var(--texto); }
+.pestana.activa { color: var(--primario-oscuro); border-bottom-color: var(--primario); font-weight: 600; }
+.contador { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 99px; background: #eceee9; font-size: .8rem; }
+
+.pedido-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.pedido-cabecera h2 { margin: 0 0 2px; }
+.badge-borrador { background: #e3ecf7; color: #2b5c8f; }
+
+.explicacion { margin: 0 0 12px; padding: 10px 14px; background: #f4f7f5; border-left: 3px solid var(--primario); border-radius: 0 var(--radio) var(--radio) 0; }
+.explicacion p { margin: 0; white-space: pre-line; line-height: 1.5; }
+.explicacion footer { margin-top: 6px; font-size: .8rem; color: var(--texto-suave); }
+
+.tabla-scroll { overflow-x: auto; }
+.input-cantidad { width: 80px; text-align: right; padding: 5px 8px; }
+.linea-quitada td { color: var(--texto-suave); text-decoration: line-through; }
+.linea-quitada td input { text-decoration: none; }
+tfoot td { border-top: 1px solid var(--borde); border-bottom: none; }
+.aviso-minimo { color: var(--bajo); }
+.pedido-acciones { margin-top: 12px; }
+.error-pedidos { margin-bottom: 12px; }
+@media (max-width: 600px) {
+  .col-precio { display: none; }
+  .pedido th, .pedido td { padding: 8px 6px; }
+  .input-cantidad { width: 64px; }
+}

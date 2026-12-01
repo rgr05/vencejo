@@ -8,6 +8,7 @@ export default function PanelPage() {
   const [error, setError] = useState<string | null>(null)
   const [simulando, setSimulando] = useState(false)
   const [resultado, setResultado] = useState<ResultadoSimulacion | null>(null)
+  const [agente, setAgente] = useState<string | null>(null)
 
   const cargar = useCallback(() => {
     api.panel().then(setPanel).catch((e: Error) => setError(e.message))
@@ -17,9 +18,18 @@ export default function PanelPage() {
 
   async function simular() {
     setSimulando(true)
+    setAgente(null)
     try {
-      setResultado(await api.simularDiaDeVentas())
+      const simulacion = await api.simularDiaDeVentas()
+      setResultado(simulacion)
       cargar()
+      if (simulacion.nuevosAvisos.length > 0) {
+        // Hay productos nuevos en stock bajo: despertamos al agente para que prepare los pedidos.
+        setAgente('El agente está preparando los pedidos…')
+        const { resumen, resultado: r } = await api.ejecutarAgente()
+        setAgente([resumen, r.avisoModo].filter(Boolean).join(' '))
+        cargar()
+      }
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -45,7 +55,8 @@ export default function PanelPage() {
           {resultado.nuevosAvisos.length > 0
             ? `Nuevos avisos: ${resultado.nuevosAvisos.map((a) => a.nombre).join(', ')}.`
             : 'Ningún producto nuevo ha bajado del mínimo.'}
-          <button className="boton-icono" onClick={() => setResultado(null)} aria-label="Cerrar">×</button>
+          {agente && <> {agente} {!agente.endsWith('…') && <Link to="/pedidos">Ver pedidos</Link>}</>}
+          <button className="boton-icono" onClick={() => { setResultado(null); setAgente(null) }} aria-label="Cerrar">×</button>
         </div>
       )}
 
@@ -83,7 +94,12 @@ export default function PanelPage() {
               </tbody>
             </table>
           )}
-          <p className="nota">En el paso 3, el agente convertirá estos avisos en pedidos para que los apruebes.</p>
+          <p className="nota">
+            El agente convierte estos avisos en borradores de pedido.{' '}
+            {panel.pedidosPendientes > 0
+              ? <Link to="/pedidos">Tienes {panel.pedidosPendientes} por aprobar →</Link>
+              : 'Los que ya están pedidos desaparecen cuando llega la mercancía.'}
+          </p>
         </section>
 
         <section className="tarjeta">
