@@ -5,13 +5,18 @@ interface Props {
   pedido: Pedido
   onCambio: () => void
   onError: (mensaje: string | null) => void
+  /** Elegido para aprobarlo junto con otros desde la barra de acciones */
+  elegido?: boolean
+  onElegir?: (elegido: boolean) => void
+  /** Avisa de las cantidades editadas (y aún no guardadas) para que la aprobación en grupo las respete */
+  onEdicion?: (cambios: Record<number, number>) => void
 }
 
 /**
  * Un borrador del agente: explicación, líneas editables y los botones Aprobar / Rechazar.
  * Las cantidades editadas se guardan en el estado local y se envían al backend al aprobar.
  */
-export default function PedidoBorrador({ pedido, onCambio, onError }: Props) {
+export default function PedidoBorrador({ pedido, onCambio, onError, elegido = false, onElegir, onEdicion }: Props) {
   // lineaId → cantidad editada (solo las que has cambiado)
   const [cambios, setCambios] = useState<Record<number, number>>({})
   const [ocupado, setOcupado] = useState(false)
@@ -23,12 +28,11 @@ export default function PedidoBorrador({ pedido, onCambio, onError }: Props) {
   const bajoMinimo = total < pedido.pedidoMinimo
 
   function cambiar(lineaId: number, original: number, valor: number) {
-    setCambios((c) => {
-      const nuevos = { ...c }
-      if (valor === original) delete nuevos[lineaId]
-      else nuevos[lineaId] = valor
-      return nuevos
-    })
+    const nuevos = { ...cambios }
+    if (valor === original) delete nuevos[lineaId]
+    else nuevos[lineaId] = valor
+    setCambios(nuevos)
+    onEdicion?.(nuevos)
   }
 
   async function ejecutar(accion: () => Promise<unknown>) {
@@ -37,6 +41,7 @@ export default function PedidoBorrador({ pedido, onCambio, onError }: Props) {
     try {
       await accion()
       setCambios({})
+      onEdicion?.({})
       onCambio()
     } catch (e) {
       onError((e as Error).message)
@@ -55,9 +60,15 @@ export default function PedidoBorrador({ pedido, onCambio, onError }: Props) {
   const rechazar = () => ejecutar(() => api.rechazarPedido(pedido.id))
 
   return (
-    <section className="tarjeta pedido">
+    <section className={`tarjeta pedido${elegido ? ' pedido-elegido' : ''}`}>
       <div className="pedido-cabecera">
-        <div>
+        {onElegir && (
+          <label className="elegir">
+            <input type="checkbox" checked={elegido} onChange={(e) => onElegir(e.target.checked)} disabled={ocupado} />
+            <span className="solo-lectores">Elegir el pedido #{pedido.id} de {pedido.distribuidoraNombre}</span>
+          </label>
+        )}
+        <div className="pedido-titulo">
           <h2>Pedido #{pedido.id} · {pedido.distribuidoraNombre}</h2>
           <div className="secundario">
             Preparado por el agente el {formatearFecha(pedido.creadoEn)} · entrega en {pedido.diasEntrega} {pedido.diasEntrega === 1 ? 'día' : 'días'}
