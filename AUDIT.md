@@ -2,6 +2,8 @@
 
 **Veredicto: SHIP AFTER FIXES** (lanzar después de aplicar los arreglos)
 
+> **Estado final (01/12/2026, 12:30):** los 13 hallazgos están arreglados y fusionados en main (PR #23, #25 y #26). Para lanzar solo falta configurar `DEMO_USUARIO` y `DEMO_CLAVE` en Render. Queda una mejora aparte: el limitador se fía de `X-Forwarded-For`.
+
 - Código auditado: `rgr05/vencejo`, commit `d6477ec` (main tras el PR #17).
 - Alcance: backend Spring Boot (`backend/src/main`), frontend React (`frontend/src`), web (`web/`) y despliegue (`Dockerfile`, `render.yaml`, `wrangler.jsonc`, `application.properties`). Fuera: `node_modules`, `target`, `dist`, datos de ejemplo y migraciones antiguas salvo como origen de un fallo.
 - Pruebas de partida: 91 tests del backend en verde; frontend con build, lint y 6 tests en verde.
@@ -80,3 +82,23 @@ El diff completo está en `AUDITORIA-arreglos.diff` junto a este archivo en la c
 ## Siguiente pasada
 
 En la próxima auditoría, marcar si vuelve cualquiera de estos: H01–H13. Mejora pendiente aparte de la lista: el limitador toma la IP de `X-Forwarded-For`/`True-Client-IP`, que se puede falsear; conviene fiarse solo de la cabecera que pone el proxy de Render.
+
+## Estado final de cada hallazgo
+
+| ID | Problema | PR | Estado |
+|---|---|---|---|
+| H01 | API abierta y borrado por defecto | #23 | Arreglado (requiere `DEMO_USUARIO`/`DEMO_CLAVE` en Render) |
+| H06 | Precio con exponente en el CSV | #23 | Arreglado |
+| H03 | Cuerpo chunked que tumbaba la JVM | #23 | Arreglado |
+| H02 | Una IP agotaba el cupo global | #23 | Arreglado |
+| H08 | Simulación con stock obsoleto | #23 | Arreglado |
+| H04 | Pedido del portal atascado | #25 | Arreglado: botón «Cancelar pedido» para pedidos del portal sin enviar |
+| H07 | Total que desbordaba `NUMERIC(10,2)` | #25 | Arreglado: error claro y el agente sigue con las demás distribuidoras |
+| H09 | Editar producto pisaba `stock_actual` | #25 | Arreglado: `@DynamicUpdate` (comprobado con Hibernate + H2: 7, correcto) |
+| H12 | Pantalla en blanco si fallaba una carga | #25 | Arreglado: `ErrorBoundary` con botón de recargar |
+| H10 | Aprobar mientras se desactiva el portal | #25 | Resuelto por H04: el pedido colgado ya se puede cancelar |
+| H05 | «Saltar al contenido» borraba el token del portal | #26 | Arreglado: mueve el foco sin cambiar la dirección (probado en `/app/`: el `#token` sigue y recargar funciona) |
+| H13 | Bienvenida en «Cargando…» si fallaba la carga | #26 | Arreglado: mensaje y botón «Reintentar» |
+| H11 | Ollama lento ocupaba el planificador | #26 | Arreglado: presupuesto de 90 s por revisión (`OLLAMA_PRESUPUESTO`); pasado, sigue solo con reglas |
+
+Pruebas al cerrar: backend 112 tests en verde; frontend con build, lint, 6 tests y `build:demo` en verde.

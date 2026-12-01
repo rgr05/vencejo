@@ -22,7 +22,7 @@ const PASOS = [
 const PASO_REPOSICION = 4
 
 export default function BienvenidaPage() {
-  const { tienda } = useTienda()
+  const { tienda, error, recargar } = useTienda()
   const [params, setParams] = useSearchParams()
   const paso = Math.min(Math.max(Number(params.get('paso')) || 0, 0), PASOS.length - 1)
 
@@ -40,6 +40,14 @@ export default function BienvenidaPage() {
     window.scrollTo({ top: 0, behavior: suave ? 'smooth' : 'auto' })
   }
 
+  if (!tienda && error) {
+    return (
+      <div className="error" role="alert">
+        <p>No se ha podido cargar tu tienda: {error}</p>
+        <button onClick={() => { recargar() }}>Reintentar</button>
+      </div>
+    )
+  }
   if (!tienda) return <p className="cargando">Cargando…</p>
 
   // Con la tienda de ejemplo todo está "hecho", pero no lo has hecho tú: no marcamos nada.
