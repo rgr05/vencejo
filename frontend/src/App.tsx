@@ -6,6 +6,7 @@ import InventarioPage from './pages/InventarioPage'
 import MovimientosPage from './pages/MovimientosPage'
 import PedidosPage from './pages/PedidosPage'
 import DistribuidorasPage from './pages/DistribuidorasPage'
+import TemporadaPage from './pages/TemporadaPage'
 import './escaner/escaner.css'
 import './accesibilidad.css'
 
@@ -18,6 +19,7 @@ const secciones = [
   { ruta: '/inventario', nombre: 'Inventario' },
   { ruta: '/movimientos', nombre: 'Movimientos' },
   { ruta: '/pedidos', nombre: 'Pedidos' },
+  { ruta: '/temporada', nombre: 'Temporada' },
   { ruta: '/distribuidoras', nombre: 'Distribuidoras' },
 ]
 
@@ -31,7 +33,7 @@ export default function App() {
           <span className="logo">vencejo</span>
           <span className="tienda">Ferretería El Tornillo · demo</span>
         </Link>
-        <nav>
+        <nav aria-label="Secciones">
           {secciones.map((s) => (
             <NavLink key={s.ruta} to={s.ruta} end={s.ruta === '/'}>
               {s.nombre}
@@ -45,6 +47,7 @@ export default function App() {
           <Route path="/inventario" element={<InventarioPage />} />
           <Route path="/movimientos" element={<MovimientosPage />} />
           <Route path="/pedidos" element={<PedidosPage />} />
+          <Route path="/temporada" element={<TemporadaPage />} />
           <Route path="/distribuidoras" element={<DistribuidorasPage />} />
           <Route path="/escanear" element={
             <Suspense fallback={<p className="cargando">Cargando escáner…</p>}><EscanearPage /></Suspense>
