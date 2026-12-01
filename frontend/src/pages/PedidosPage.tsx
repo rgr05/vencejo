@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Check, X } from 'lucide-react'
 import { api, euros, formatearFecha, type EstadoAgente, type Pedido } from '../api'
 import AgenteEstado from '../components/AgenteEstado'
 import PedidoBorrador from '../components/PedidoBorrador'
@@ -18,6 +19,10 @@ export default function PedidosPage() {
   const [revisando, setRevisando] = useState(false)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Aprobar varios a la vez: los borradores elegidos y las cantidades que se han editado en cada uno
+  const [elegidos, setElegidos] = useState<Set<number>>(new Set())
+  const [ediciones, setEdiciones] = useState<Record<number, Record<number, number>>>({})
+  const [aprobando, setAprobando] = useState(false)
 
   const cargar = useCallback(() => {
     api.pedidos().then(setPedidos).catch((e: Error) => setError(e.message))
@@ -56,6 +61,46 @@ export default function PedidosPage() {
   if (!pedidos) return <p className="cargando">Cargando…</p>
 
   const borradores = pedidos.filter((p) => p.estado === 'BORRADOR')
+  // Solo cuentan los elegidos que siguen siendo borradores (otro pudo aprobarse o rechazarse)
+  const elegidosVigentes = borradores.filter((p) => elegidos.has(p.id))
+  const totalElegidos = elegidosVigentes.reduce((t, p) => t + p.lineas.reduce((s, l) => {
+    const cantidad = ediciones[p.id]?.[l.id] ?? l.cantidad
+    return s + cantidad * l.precioUnitario
+  }, 0), 0)
+
+  function elegir(id: number, si: boolean) {
+    setElegidos((actual) => {
+      const nuevo = new Set(actual)
+      if (si) nuevo.add(id)
+      else nuevo.delete(id)
+      return nuevo
+    })
+  }
+
+  async function aprobarElegidos() {
+    setAprobando(true)
+    setError(null)
+    let hechos = 0
+    try {
+      // De uno en uno: si alguno falla, los anteriores quedan aprobados y se dice cuál ha fallado
+      for (const p of elegidosVigentes) {
+        const cambios = ediciones[p.id] ?? {}
+        if (Object.keys(cambios).length > 0) {
+          await api.editarLineas(p.id, Object.entries(cambios).map(([lineaId, cantidad]) => ({ lineaId: Number(lineaId), cantidad })))
+        }
+        await api.aprobarPedido(p.id)
+        hechos++
+      }
+      setMensaje(`${hechos === 1 ? 'Aprobado 1 pedido' : `Aprobados ${hechos} pedidos`}. Puedes seguirlos en «En camino».`)
+      setElegidos(new Set())
+    } catch (e) {
+      setError(`${hechos > 0 ? `Se aprobaron ${hechos}, pero ` : ''}no se pudo aprobar el pedido #${elegidosVigentes[hechos]?.id}: ${(e as Error).message}`)
+      setElegidos((actual) => new Set([...actual].filter((id) => !elegidosVigentes.slice(0, hechos).some((p) => p.id === id))))
+    } finally {
+      setAprobando(false)
+      cargar()
+    }
+  }
   const enCamino = pedidos.filter((p) => p.estado === 'APROBADO' || p.estado === 'CONFIRMADO' || p.estado === 'ENVIADO')
   // Rechazos de las distribuidoras en las últimas 24 h: la tienda tiene que enterarse sin buscarlos
   const haceUnDia = Date.now() - 24 * 3600 * 1000
@@ -107,9 +152,38 @@ export default function PedidosPage() {
       {pestana === 'por-aprobar' && (
         borradores.length === 0
           ? <p className="vacio">No hay pedidos por aprobar. Cuando un producto baje del mínimo, el agente preparará uno aquí.</p>
-          : borradores.map((p) => (
-              <PedidoBorrador key={p.id} pedido={p} onCambio={cargar} onError={setError} />
-            ))
+          : <>
+              {borradores.length > 1 && (
+                <p className="elegir-todos">
+                  <button type="button" className="boton-secundario"
+                    onClick={() => setElegidos(elegidosVigentes.length === borradores.length ? new Set() : new Set(borradores.map((p) => p.id)))}>
+                    {elegidosVigentes.length === borradores.length ? 'Quitar la selección' : `Elegir los ${borradores.length} para aprobarlos juntos`}
+                  </button>
+                </p>
+              )}
+              {borradores.map((p) => (
+                <PedidoBorrador key={p.id} pedido={p} onCambio={cargar} onError={setError}
+                  elegido={elegidos.has(p.id)} onElegir={borradores.length > 1 ? (si) => elegir(p.id, si) : undefined}
+                  onEdicion={(cambios) => setEdiciones((e) => ({ ...e, [p.id]: cambios }))} />
+              ))}
+            </>
+      )}
+
+      {pestana === 'por-aprobar' && elegidosVigentes.length > 0 && (
+        // Barra flotante: aparece al elegir pedidos y queda al alcance del pulgar (encima de la navegación del móvil)
+        <div className="barra-acciones" role="region" aria-label="Pedidos elegidos">
+          <p className="barra-acciones-texto" aria-live="polite">
+            <strong>{elegidosVigentes.length} {elegidosVigentes.length === 1 ? 'pedido elegido' : 'pedidos elegidos'}</strong>
+            <span>{euros.format(totalElegidos)}</span>
+          </p>
+          <button type="button" className="boton-icono-texto" onClick={() => setElegidos(new Set())} disabled={aprobando}>
+            <X size={18} aria-hidden="true" /> Quitar
+          </button>
+          <button type="button" className="boton-aprobar" onClick={aprobarElegidos} disabled={aprobando}>
+            <Check size={18} aria-hidden="true" />
+            {aprobando ? 'Aprobando…' : `Aprobar ${elegidosVigentes.length === 1 ? 'el pedido' : `los ${elegidosVigentes.length}`}`}
+          </button>
+        </div>
       )}
 
       {pestana === 'en-camino' && (
