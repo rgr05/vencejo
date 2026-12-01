@@ -1,15 +1,24 @@
 # Web de presentación de Vencejo
 
 Página estática (HTML + CSS, sin dependencias ni compilación) con la identidad visual de Vencejo.
-Se publica gratis en **GitHub Pages**: https://rgr05.github.io/vencejo/
+Se publica gratis en **Cloudflare Pages**, que funciona aunque el repositorio sea privado.
+Dirección prevista: https://vencejo.pages.dev (depende del nombre de proyecto que quede libre).
 
 ## Activarla (una sola vez)
 
-1. En GitHub, ve a **Settings → Pages** del repositorio.
-2. En **Build and deployment → Source**, elige **GitHub Actions**.
-3. Lanza el flujo **Publicar web** desde la pestaña **Actions** (o haz cualquier cambio en `web/` en `main`).
+1. Crea una cuenta gratis en https://dash.cloudflare.com/sign-up (no pide tarjeta).
+2. En el menú, entra en **Workers & Pages** → **Create** → pestaña **Pages** → **Import an existing Git repository**.
+3. Pulsa **Connect GitHub**, autoriza a Cloudflare y dale acceso **solo** al repositorio `rgr05/vencejo`.
+4. Elige `vencejo` y pulsa **Begin setup**. Rellena:
+   - **Project name**: `vencejo`
+   - **Production branch**: `main`
+   - **Framework preset**: `None`
+   - **Build command**: déjalo vacío
+   - **Build output directory**: `web`
+5. Pulsa **Save and Deploy**. En menos de un minuto la web estará en `https://<nombre>.pages.dev`.
 
-A partir de ahí, cada cambio en `web/` que llegue a `main` se publica solo.
+A partir de ahí, cada cambio que llegue a `main` se publica solo. Las ramas y los PR también reciben
+una dirección de vista previa propia.
 
 ## Cambios habituales
 
@@ -17,4 +26,5 @@ A partir de ahí, cada cambio en `web/` que llegue a `main` se publica solo.
   El botón cambia solo a «Abrir la demo».
 - **Lista de espera**: el formulario prepara un correo a `vencejo.app@gmail.com` (coste cero, sin servidor).
   Si más adelante quieres guardar los registros solos, se puede cambiar por un formulario gratuito como Formspree.
+- **Dominio propio** (opcional): en el proyecto de Cloudflare Pages → **Custom domains**.
 - **Verla en local**: abre `web/index.html` en el navegador.
