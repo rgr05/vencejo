@@ -117,8 +117,14 @@ public class Pedido {
         if (repetido) {
             throw new ReglaNegocioException(producto.getNombre() + " ya está en el pedido " + id);
         }
-        lineas.add(new LineaPedido(this, producto, cantidad, precioUnitario));
-        recalcularTotal();
+        LineaPedido nueva = new LineaPedido(this, producto, cantidad, precioUnitario);
+        lineas.add(nueva);
+        try {
+            recalcularTotal();
+        } catch (ReglaNegocioException e) {
+            lineas.remove(nueva); // el pedido queda como estaba
+            throw e;
+        }
     }
 
     /** Cambia la cantidad de una línea; con 0 la quita del pedido. */
@@ -212,9 +218,18 @@ public class Pedido {
         recibidoEn = LocalDateTime.now();
     }
 
-    /** La tienda descarta un borrador del agente. */
+    /**
+     * La tienda descarta un borrador del agente, o cancela un pedido del portal que la distribuidora
+     * aún no ha enviado (aprobado o confirmado). Sin esto, si la distribuidora no responde nunca,
+     * el pedido se quedaba atascado: no se podía cancelar ni desactivar el portal, y el agente dejaba
+     * de reponer esos productos. Una vez enviado ya no se cancela: la mercancía está en camino.
+     */
     public void rechazar() {
-        exigirBorrador("rechazarlo");
+        boolean portalSinEnviar = viaPortal
+                && (estado == EstadoPedido.APROBADO || estado == EstadoPedido.CONFIRMADO);
+        if (!portalSinEnviar) {
+            exigirBorrador("rechazarlo");
+        }
         estado = EstadoPedido.RECHAZADO;
         rechazadoPor = QuienRechaza.TIENDA;
         rechazadoEn = LocalDateTime.now();
@@ -225,8 +240,17 @@ public class Pedido {
         return total.compareTo(distribuidora.getPedidoMinimo()) >= 0;
     }
 
+    /** Lo más que cabe en la columna total, NUMERIC(10,2). Por encima, la base de datos rechaza el pedido. */
+    static final BigDecimal MAX_TOTAL = new BigDecimal("99999999.99");
+
     private void recalcularTotal() {
-        total = lineas.stream().map(LineaPedido::getSubtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal nuevo = lineas.stream().map(LineaPedido::getSubtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (nuevo.compareTo(MAX_TOTAL) > 0) {
+            // Avisamos aquí con un mensaje claro en vez de dejar que falle al guardar con un error de la base de datos
+            throw new ReglaNegocioException("El pedido saldría por más de 99.999.999,99 €. "
+                    + "Revisa las cantidades, el stock objetivo o el precio de la distribuidora.");
+        }
+        total = nuevo;
     }
 
     private void exigirPendienteDeConfirmar() {

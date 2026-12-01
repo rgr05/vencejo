@@ -2,6 +2,7 @@ import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import App from './App'
+import ErrorBoundary from './components/ErrorBoundary'
 import { TiendaProvider } from './tienda'
 import './index.css'
 
@@ -23,10 +24,12 @@ async function arrancar() {
     <StrictMode>
       {BandaDemo && <Suspense fallback={null}><BandaDemo /></Suspense>}
       <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-        <Routes>
-          <Route path="/portal" element={<Suspense fallback={null}><PortalPage /></Suspense>} />
-          <Route path="*" element={<TiendaProvider><App /></TiendaProvider>} />
-        </Routes>
+        <ErrorBoundary>
+          <Routes>
+            <Route path="/portal" element={<Suspense fallback={null}><PortalPage /></Suspense>} />
+            <Route path="*" element={<TiendaProvider><App /></TiendaProvider>} />
+          </Routes>
+        </ErrorBoundary>
       </BrowserRouter>
     </StrictMode>,
   )

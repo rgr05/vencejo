@@ -847,7 +847,9 @@ const rutas: [string, RegExp, Manejador][] = [
   }],
   ['POST', new RegExp(`^/api/pedidos/${ID}/rechazar$`), (e, _p, m) => {
     const ped = pedido(e, Number(m[1]))
-    exigirBorrador(ped, 'rechazarlo')
+    // Igual que el backend: también se cancela un pedido del portal que aún no se ha enviado
+    const portalSinEnviar = ped.viaPortal && (ped.estado === 'APROBADO' || ped.estado === 'CONFIRMADO')
+    if (!portalSinEnviar) exigirBorrador(ped, 'rechazarlo')
     ped.estado = 'RECHAZADO'
     ped.rechazadoPor = 'TIENDA'
     ped.rechazadoEn = ahora()

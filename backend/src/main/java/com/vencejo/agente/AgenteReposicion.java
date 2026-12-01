@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.vencejo.comun.ReglaNegocioException;
 import com.vencejo.agente.PlanificadorReposicion.Eleccion;
 import com.vencejo.distribuidora.CatalogoRepository;
 import com.vencejo.distribuidora.DistribuidoraRepository;
@@ -142,6 +143,8 @@ public class AgenteReposicion {
         List<Long> nuevos = new ArrayList<>();
         List<Long> ampliados = new ArrayList<>();
         boolean iaRedactoAlgo = false;
+        List<String> fallos = new ArrayList<>();
+        int lineasGuardadas = 0;
         for (List<LineaPropuesta> lineas : porDistribuidora.values()) {
             String explicacion = null;
             String autor = "Reglas";
@@ -152,16 +155,28 @@ public class AgenteReposicion {
                     iaRedactoAlgo = true;
                 }
             }
-            guardarBorrador(lineas, explicacion, autor, nuevos, ampliados);
+            // Si el pedido de una distribuidora no se puede guardar (p. ej. un total imposible por un dato mal
+            // puesto), seguimos con las demás: antes la excepción cortaba el bucle y nadie más recibía su pedido.
+            try {
+                guardarBorrador(lineas, explicacion, autor, nuevos, ampliados);
+                lineasGuardadas += lineas.size();
+            } catch (RuntimeException e) {
+                String quien = lineas.get(0).oferta().distribuidoraNombre();
+                log.warn("Agente ({}): no he podido guardar el pedido para {}", disparador, quien, e);
+                String motivo = e instanceof ReglaNegocioException ? e.getMessage() : "error al guardarlo";
+                fallos.add("No he podido preparar el pedido para " + quien + ": " + motivo);
+            }
+        }
+        if (!fallos.isEmpty()) {
+            avisoModo = String.join(" ", avisoModo == null ? fallos : prepend(avisoModo, fallos));
         }
         if (usarIA && !porDistribuidora.isEmpty() && !iaRedactoAlgo) {
             avisoModo = "Ollama no ha dado una respuesta útil (error, tiempo agotado o texto descartado): he usado las explicaciones de las reglas.";
         }
 
-        int lineas = porDistribuidora.values().stream().mapToInt(List::size).sum();
         ResultadoAgente resultado = new ResultadoAgente(disparador, LocalDateTime.now(),
                 usarIA ? ia.autor() : "Solo reglas", avisoModo, enStockBajo.size(),
-                enStockBajo.size() - pendientes.size(), nuevos, ampliados, lineas, sinDistribuidora);
+                enStockBajo.size() - pendientes.size(), nuevos, ampliados, lineasGuardadas, sinDistribuidora);
         log.info("Agente ({}): {}", disparador, resultado.resumen());
         ultimaEjecucion = resultado;
         return resultado;
@@ -243,5 +258,12 @@ public class AgenteReposicion {
             Pedido guardado = pedidos.save(pedido);
             (esNuevo ? nuevos : ampliados).add(guardado.getId());
         });
+    }
+
+    private static List<String> prepend(String primero, List<String> resto) {
+        List<String> todo = new ArrayList<>(resto.size() + 1);
+        todo.add(primero);
+        todo.addAll(resto);
+        return todo;
     }
 }
