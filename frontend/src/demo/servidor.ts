@@ -3,7 +3,7 @@
 // y nunca salen de él. Solo se incluye en el build de prueba (npm run build:demo).
 
 import type {
-  Aviso, Distribuidora, EstadoPedido, Movimiento, Panel, Pedido, Producto, ResultadoAgente, Tienda, TipoMovimiento,
+  ActividadDia, Aviso, Distribuidora, EstadoPedido, Movimiento, Panel, Pedido, Producto, ResultadoAgente, Tienda, TipoMovimiento,
 } from '../api'
 import type { PedidoPortal, Portal } from '../portal/portalApi'
 import { leerCsv } from './csv'
@@ -278,6 +278,27 @@ function avisos(e: EstadoDemo): Aviso[] {
       stockMinimo: p.stockMinimo, stockObjetivo: p.stockObjetivo, cantidadSugerida: p.stockObjetivo - p.stockActual,
       distribuidoraPreferidaId: p.distribuidoraPreferidaId,
     }))
+}
+
+/** Como el backend: salidas y entradas de cada uno de los últimos `dias` días (hora local), también los vacíos. */
+function actividad(e: EstadoDemo, dias: number): ActividadDia[] {
+  const clave = (f: Date) => `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`
+  const resultado: ActividadDia[] = []
+  const indice = new Map<string, ActividadDia>()
+  const hoy = new Date()
+  for (let i = dias - 1; i >= 0; i--) {
+    const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - i)
+    const fila = { dia: clave(d), salidas: 0, entradas: 0 }
+    resultado.push(fila)
+    indice.set(fila.dia, fila)
+  }
+  for (const m of e.movimientos) {
+    const fila = indice.get(clave(new Date(m.creadoEn)))
+    if (!fila) continue
+    if (m.tipo === 'SALIDA') fila.salidas += m.cantidad
+    else if (m.tipo === 'ENTRADA') fila.entradas += m.cantidad
+  }
+  return resultado
 }
 
 function tienda(e: EstadoDemo): Tienda {
@@ -707,9 +728,11 @@ const rutas: [string, RegExp, Manejador][] = [
     enStockBajo: e.productos.filter((x) => x.stockActual <= x.stockMinimo).length,
     agotados: e.productos.filter((x) => x.stockActual === 0).length,
     pedidosPendientes: e.pedidos.filter((x) => x.estado === 'BORRADOR').length,
+    pedidosEnCamino: e.pedidos.filter((x) => x.estado === 'APROBADO' || x.estado === 'CONFIRMADO' || x.estado === 'ENVIADO').length,
     sugerenciasTemporada: previsiones(e).filter(tieneSugerencia).length,
     avisos: avisos(e),
     ultimosMovimientos: [...e.movimientos].sort(recientesPrimero).slice(0, 8).map((m) => movimientoRespuesta(e, m)),
+    actividad: actividad(e, 28),
   })],
   ['GET', /^\/api\/avisos$/, (e) => avisos(e)],
 

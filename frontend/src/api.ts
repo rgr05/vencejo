@@ -47,9 +47,19 @@ export interface Panel {
   enStockBajo: number
   agotados: number
   pedidosPendientes: number
+  /** Aprobados que aún no han llegado */
+  pedidosEnCamino: number
   sugerenciasTemporada: number
   avisos: Aviso[]
   ultimosMovimientos: Movimiento[]
+  /** Unidades vendidas y recibidas por día (últimos 28 días, el más antiguo primero; dia = AAAA-MM-DD) */
+  actividad: ActividadDia[]
+}
+
+export interface ActividadDia {
+  dia: string
+  salidas: number
+  entradas: number
 }
 
 export interface Distribuidora {

@@ -44,6 +44,38 @@ public class AvisoRepository {
                 .single();
     }
 
+    /**
+     * Salidas y entradas de cada uno de los últimos {@code dias} días (hoy incluido), también los días sin
+     * movimientos (a 0). PostgreSQL agrupa y suma: a Java solo llegan {@code dias} filas. Usa el índice
+     * idx_movimiento_creado (creado_en DESC), así que no recorre el historial entero.
+     */
+    public List<ActividadDia> actividad(int dias) {
+        return jdbc.sql("""
+                WITH m AS (
+                    SELECT creado_en::date AS dia,
+                           sum(cantidad) FILTER (WHERE tipo = 'SALIDA')  AS salidas,
+                           sum(cantidad) FILTER (WHERE tipo = 'ENTRADA') AS entradas
+                    FROM movimiento
+                    WHERE creado_en >= current_date - (:dias - 1)
+                    GROUP BY 1
+                )
+                SELECT d::date AS dia, COALESCE(m.salidas, 0) AS salidas, COALESCE(m.entradas, 0) AS entradas
+                FROM generate_series(current_date - (:dias - 1), current_date, interval '1 day') AS d
+                LEFT JOIN m ON m.dia = d::date
+                ORDER BY d
+                """)
+                .param("dias", dias)
+                .query(ActividadDia.class)
+                .list();
+    }
+
+    /** Pedidos aprobados que aún no han llegado a la tienda. */
+    public int pedidosEnCamino() {
+        return jdbc.sql("SELECT count(*) FROM pedido WHERE estado IN ('APROBADO', 'CONFIRMADO', 'ENVIADO')")
+                .query(Integer.class)
+                .single();
+    }
+
     public int pedidosPendientesDeAprobar() {
         return jdbc.sql("SELECT count(*) FROM pedido WHERE estado = 'BORRADOR'")
                 .query(Integer.class)
