@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,13 +46,16 @@ public class PortalService {
     private final PedidoRepository pedidos;
     private final CatalogoRepository catalogo;
     private final String nombreTienda;
+    private final JdbcClient jdbc;
 
     public PortalService(DistribuidoraRepository distribuidoras, PedidoRepository pedidos, CatalogoRepository catalogo,
+                         JdbcClient jdbc,
                          @Value("${vencejo.tienda.nombre:Ferretería El Tornillo}") String nombreTienda) {
         this.distribuidoras = distribuidoras;
         this.pedidos = pedidos;
         this.catalogo = catalogo;
         this.nombreTienda = nombreTienda;
+        this.jdbc = jdbc;
     }
 
     // ---- Lado de la distribuidora (entra con su enlace) -------------------------------------------------
@@ -61,7 +65,7 @@ public class PortalService {
         Distribuidora d = autenticar(secreto);
         List<Pedido> lista = pedidos.delPortal(d.getId(), PageRequest.of(0, MAX_PEDIDOS_PORTAL));
         Map<ClaveOferta, Integer> lotes = catalogo.lotesDe(List.of(d.getId()));
-        return new PortalResponse(d.getNombre(), nombreTienda, d.getDiasEntrega(),
+        return new PortalResponse(d.getNombre(), nombreDeLaTienda(), d.getDiasEntrega(),
                 lista.stream().map(p -> aRespuesta(p, lotes)).toList());
     }
 
@@ -173,5 +177,15 @@ public class PortalService {
         return new PedidoPortal(p.getId(), p.getEstado(), p.getReferenciaDistribuidora(), p.getNotaDistribuidora(),
                 p.getTotal(), p.getAprobadoEn(), p.getConfirmadoEn(), p.getEnviadoEn(), p.getRecibidoEn(),
                 p.getRechazadoEn(), lineas);
+    }
+
+    /**
+     * El nombre que la tienda puso en el asistente de bienvenida (tabla tienda, una sola fila).
+     * Si aún no hay fila, el de la configuración (vencejo.tienda.nombre).
+     */
+    String nombreDeLaTienda() {
+        return jdbc.sql("SELECT nombre FROM tienda WHERE id = 1").query(String.class).optional()
+                .filter(n -> !n.isBlank())
+                .orElse(nombreTienda);
     }
 }

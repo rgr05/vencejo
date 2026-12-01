@@ -54,7 +54,7 @@ export default function InventarioPage() {
       {error && <p className="error">{error}</p>}
 
       <div className="tarjeta sin-relleno">
-        <table>
+        <table className="tabla-movil">
           <thead>
             <tr>
               <th>SKU</th><th>Producto</th><th>Categoría</th>
@@ -65,13 +65,15 @@ export default function InventarioPage() {
           <tbody>
             {productos.map((p) => (
               <tr key={p.id} className={p.estado !== 'OK' ? `fila-${p.estado.toLowerCase()}` : ''}>
-                <td className="mono">{p.sku}{p.codigoBarras && <div className="secundario">{p.codigoBarras}</div>}</td>
-                <td>{p.nombre}</td>
-                <td className="secundario">{p.categoria}</td>
-                <td className="num"><strong>{p.stockActual}</strong> <span className="secundario">{p.unidad}</span></td>
-                <td className="num">{p.stockMinimo}</td>
-                <td className="num">{p.stockObjetivo}</td>
-                <td><EstadoBadge estado={p.estado} /></td>
+                <td className="mono" data-l="Código">
+                  <span>{p.sku}{p.codigoBarras && <span className="secundario bloque">{p.codigoBarras}</span>}</span>
+                </td>
+                <td className="celda-titulo">{p.nombre}</td>
+                <td className="secundario" data-l="Categoría">{p.categoria}</td>
+                <td className="num" data-l="Stock"><span><strong>{p.stockActual}</strong> <span className="secundario">{p.unidad}</span></span></td>
+                <td className="num" data-l="Mínimo">{p.stockMinimo}</td>
+                <td className="num" data-l="Objetivo">{p.stockObjetivo}</td>
+                <td data-l="Estado"><EstadoBadge estado={p.estado} /></td>
                 <td className="acciones-fila">
                   <button className="boton-secundario" onClick={() => setMoviendo(p)}>Movimiento</button>
                   <button className="boton-secundario" onClick={() => setEditando(p)}>Editar</button>
