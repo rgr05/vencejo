@@ -1,0 +1,103 @@
+/* Escáner de códigos de barras. Colores de la marca con valores de respaldo por si aún no están definidos. */
+.escaner { display: flex; flex-direction: column; gap: 12px; }
+
+.escaner-visor {
+  position: relative; width: 100%; aspect-ratio: 16 / 10; max-height: 38vh;
+  background: var(--tinta, #16233f); border-radius: var(--radio, 10px); overflow: hidden;
+}
+.escaner-visor video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.escaner-marco {
+  position: absolute; inset: 20% 8%; border: 3px solid var(--atardecer, #e8693c); border-radius: 12px;
+  box-shadow: 0 0 0 100vmax rgba(10, 16, 30, .35);
+}
+.escaner-laser {
+  position: absolute; left: 6%; right: 6%; top: 50%; height: 2px; background: var(--atardecer, #e8693c);
+  animation: escaner-barrido 1.8s ease-in-out infinite alternate;
+}
+@keyframes escaner-barrido { from { top: 15%; } to { top: 85%; } }
+@media (prefers-reduced-motion: reduce) { .escaner-laser { animation: none; } }
+
+.escaner-mensaje {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; padding: 20px; text-align: center; color: #f7f3ec; font-size: 1rem; line-height: 1.4;
+}
+.escaner-mensaje p { margin: 0; max-width: 34ch; }
+.escaner-estado { margin: 0; min-height: 1.3em; text-align: center; color: var(--texto); font-weight: 600; }
+.escaner-controles { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 8px; }
+.boton-sobre-video {
+  min-height: 44px; padding: 8px 14px; border-radius: 22px; font-size: .95rem; font-weight: 600;
+  background: rgba(10, 16, 30, .75); border: 1px solid rgba(255, 255, 255, .6); color: #fff;
+}
+.boton-sobre-video:hover:not(:disabled) { background: rgba(10, 16, 30, .9); }
+.boton-sobre-video[aria-pressed='true'] { background: #fff; color: #16233f; }
+
+.escaner-manual { display: flex; flex-direction: column; gap: 6px; }
+.escaner-manual label { font-size: .9rem; color: var(--texto-suave); }
+.escaner-manual-fila { display: flex; gap: 8px; }
+.escaner-manual-fila input { font-size: 1.05rem; min-height: 48px; letter-spacing: .04em; }
+
+/* Botones cómodos para el dedo: al menos 48 px de alto (pauta de accesibilidad para pantallas táctiles) */
+.boton-grande { min-height: 56px; padding: 12px 22px; font-size: 1.1rem; font-weight: 700; }
+.boton-medio { min-height: 48px; padding: 10px 16px; font-size: 1rem; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 3px solid var(--atardecer, #e8693c); outline-offset: 2px;
+}
+
+/* --- Pantalla «Escanear» --- */
+.escanear { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.escanear-modos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 14px; }
+.escanear-modos button {
+  min-height: 52px; background: transparent; border: 2px solid transparent; color: var(--texto);
+  font-weight: 600; border-radius: 10px; padding: 6px; line-height: 1.15;
+}
+.escanear-modos button:hover:not(:disabled) { background: var(--tinte, #e9eef7); }
+.escanear-modos button[aria-pressed='true'] { background: var(--primario); color: #fff; }
+.escanear-modos small { display: block; font-weight: 400; font-size: .78rem; opacity: .9; }
+
+.ficha { background: var(--superficie); border: 2px solid var(--borde); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.ficha-nuevo { border-color: var(--atardecer, #e8693c); }
+.ficha h2 { font-size: 1.25rem; margin: 0; }
+.ficha-stock { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.ficha-stock strong { font-size: 2.2rem; line-height: 1; }
+.ficha-codigo { font-family: ui-monospace, 'SF Mono', Consolas, monospace; color: var(--texto-suave); font-size: .9rem; }
+
+.selector-cantidad { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.selector-cantidad button { width: 56px; height: 56px; font-size: 1.6rem; padding: 0; border-radius: 50%; }
+.selector-cantidad input { width: 96px; text-align: center; font-size: 1.6rem; font-weight: 700; min-height: 56px; }
+.ficha-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+.ficha-acciones > * { flex: 1 1 160px; }
+
+.confirmacion { border-radius: 12px; padding: 12px 14px; background: #e3f2e9; color: #1d5a37; font-weight: 600; margin: 0; }
+.confirmacion.aviso { background: #fbefd9; color: #7a4f0e; }
+.historial-escaneos { list-style: none; margin: 0; padding: 0; }
+.historial-escaneos li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--borde); }
+
+.lista-asignar { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; border: 1px solid var(--borde); border-radius: var(--radio, 10px); }
+.lista-asignar li + li { border-top: 1px solid var(--borde); }
+.lista-asignar button {
+  width: 100%; text-align: left; background: var(--superficie); color: var(--texto); border: none; border-radius: 0;
+  min-height: 48px; display: flex; justify-content: space-between; gap: 8px;
+}
+.lista-asignar button:hover:not(:disabled) { background: var(--tinte, #e9eef7); }
+
+.campo-con-boton { display: flex; gap: 8px; }
+.campo-con-boton input { flex: 1; }
+.campo-con-boton button { white-space: nowrap; }
+.etiqueta-codigo { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px; background: #fff; border: 1px dashed var(--borde); border-radius: var(--radio, 10px); }
+.etiqueta-codigo svg { width: 100%; max-width: 260px; height: auto; }
+.formulario-campo { display: flex; flex-direction: column; gap: 4px; }
+.formulario-campo > label { font-size: .85rem; color: var(--texto-suave); }
+.modal:focus { outline: none; }
+
+/* Botón flotante «Escanear»: solo en pantallas pequeñas (en el ordenador ya está en el menú) */
+.boton-flotante-escanear { display: none; }
+@media (max-width: 700px) {
+  .boton-flotante-escanear {
+    display: flex; align-items: center; justify-content: center; position: fixed; right: 16px; bottom: 16px; z-index: 5;
+    min-height: 56px; padding: 0 24px; border-radius: 28px; background: var(--primario); color: #fff;
+    font-weight: 700; font-size: 1.05rem; text-decoration: none; box-shadow: 0 6px 18px rgba(10, 16, 30, .3);
+  }
+  main { padding-bottom: 96px; }
+}
+/* Visible solo para lectores de pantalla: en el móvil ahorra espacio sin perder el título de la página */
+.solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

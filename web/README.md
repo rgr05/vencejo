@@ -1,6 +1,15 @@
 # Web de presentación de Vencejo
 
-Página estática (HTML + CSS, sin dependencias ni compilación) con la identidad visual de Vencejo.
+Página estática (HTML + CSS + un poco de JavaScript, sin dependencias ni compilación) con la identidad visual de Vencejo.
+
+Qué tiene de interactivo (todo en `index.html`, sin librerías):
+- **Simulador** en la portada: el visitante vende productos de «Ferretería El Tornillo», ve bajar el stock,
+  salta el aviso y el agente propone un pedido por distribuidora que se puede aprobar y «recibir».
+  Los productos y distribuidoras están en `INICIAL` y `DISTRIBUIDORAS`, dentro del script del simulador.
+- **Calculadora** de tiempo y ventas recuperadas. Los supuestos (60 % del tiempo, mitad de las roturas) están en `calcular()`.
+- **Modo claro/oscuro**: sigue al sistema y el botón de la cabecera lo cambia (se recuerda en el navegador).
+- **Animaciones** suaves al hacer scroll. Se desactivan solas si el visitante pide reducir el movimiento.
+- **Preguntas frecuentes** desplegables (`<details>`, funcionan sin JavaScript).
 Se publica gratis en **Cloudflare Workers** (activos estáticos), que funciona aunque el repositorio sea privado.
 Dirección: https://vencejo.vencejo-app.workers.dev
 
