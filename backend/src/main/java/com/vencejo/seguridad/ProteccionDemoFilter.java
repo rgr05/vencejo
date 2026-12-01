@@ -42,6 +42,9 @@ import jakarta.servlet.http.HttpServletResponse;
  *    Las rutas libres se comprueban con una expresión estricta: nada de "..", ";" ni "%" que pueda
  *    disfrazar /api/portal/../pedidos. Y la API del portal tiene su propio límite, también en lecturas.
  *
+ * 4. TAMAÑO DEL CUERPO. Más de 64 KB se rechaza con 413: de entrada si lo dice Content-Length, y al leerlo
+ *    (CuerpoLimitadoRequest) si no lo dice, como en "Transfer-Encoding: chunked".
+ *
  * /api/salud queda siempre libre: Render la usa para saber si la app está viva.
  */
 @Component
@@ -53,6 +56,7 @@ public class ProteccionDemoFilter extends OncePerRequestFilter {
     static final String RUTA_SALUD = "/api/salud";
     /** Ninguna petición de esta API necesita más de 64 KB: lo demás se rechaza sin leerlo. */
     static final long MAX_CUERPO_BYTES = 64 * 1024;
+    public static final String MENSAJE_DEMASIADO_GRANDE = "La petición es demasiado grande.";
     /** Rutas que no piden la contraseña de la demo (ver punto 3). Solo letras, números, "_", "-" y ".". */
     static final Pattern RUTAS_SIN_CONTRASENA = Pattern.compile(
             "/portal|/api/portal(/[A-Za-z0-9_-]+)*|/assets/[A-Za-z0-9][A-Za-z0-9._-]*|/favicon\\.(svg|ico)");
@@ -124,9 +128,14 @@ public class ProteccionDemoFilter extends OncePerRequestFilter {
                     + "una demo pública).");
             return;
         }
-        if (request.getContentLengthLong() > MAX_CUERPO_BYTES) {
-            responder(response, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE, "La petición es demasiado grande.");
+        long longitud = request.getContentLengthLong();
+        if (longitud > MAX_CUERPO_BYTES) {
+            responder(response, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE, MENSAJE_DEMASIADO_GRANDE);
             return;
+        }
+        if (longitud < 0) {
+            // Sin Content-Length (p. ej. "chunked") no sabemos el tamaño de antemano: se corta al leerlo
+            request = new CuerpoLimitadoRequest(request, MAX_CUERPO_BYTES);
         }
         if (!esLectura(request.getMethod())) {
             String ip = ipDelCliente(request);
@@ -137,7 +146,27 @@ public class ProteccionDemoFilter extends OncePerRequestFilter {
                 return;
             }
         }
-        chain.doFilter(request, response);
+        try {
+            chain.doFilter(request, response);
+        } catch (IOException | ServletException e) {
+            // Normalmente ApiExceptionHandler ya convierte el cuerpo excesivo en 413. Esto es la red de
+            // seguridad por si alguien lee el cuerpo fuera de un controlador y la excepción llega hasta aquí.
+            if (!causadoPorCuerpoGrande(e) || response.isCommitted()) {
+                throw e;
+            }
+            response.reset();
+            responder(response, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE, MENSAJE_DEMASIADO_GRANDE);
+        }
+    }
+
+    /** ¿Está CuerpoDemasiadoGrandeException en la cadena de causas? (Spring suele envolverla). */
+    public static boolean causadoPorCuerpoGrande(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof CuerpoLimitadoRequest.CuerpoDemasiadoGrandeException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void demasiadas(HttpServletRequest request, HttpServletResponse response, String ruta)

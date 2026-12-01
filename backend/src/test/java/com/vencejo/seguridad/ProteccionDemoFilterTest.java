@@ -1,14 +1,20 @@
 package com.vencejo.seguridad;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Base64;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+
+import com.vencejo.comun.ApiExceptionHandler;
 
 class ProteccionDemoFilterTest {
 
@@ -155,5 +161,90 @@ class ProteccionDemoFilterTest {
         assertThat(pasar(filtro, new MockHttpServletRequest("GET", "/api/portal")).getStatus()).isEqualTo(429);
         // La tienda no se ve afectada por ese límite
         assertThat(pasar(filtro, new MockHttpServletRequest("GET", "/api/pedidos")).getStatus()).isEqualTo(200);
+    }
+
+    /** Como llega una petición "Transfer-Encoding: chunked": con cuerpo pero sin Content-Length. */
+    private static MockHttpServletRequest sinLongitud(String metodo, String ruta, byte[] cuerpo) {
+        var peticion = new MockHttpServletRequest(metodo, ruta) {
+            @Override
+            public long getContentLengthLong() {
+                return -1;
+            }
+
+            @Override
+            public int getContentLength() {
+                return -1;
+            }
+        };
+        peticion.addHeader("Transfer-Encoding", "chunked");
+        peticion.setContent(cuerpo);
+        return peticion;
+    }
+
+    @Test
+    void unCuerpoSinLongitudSeCortaAlPasarDelTope() throws Exception {
+        var filtro = new ProteccionDemoFilter("", "", 60, 6, 120);
+        var enorme = sinLongitud("POST", "/api/onboarding/importar", new byte[(int) ProteccionDemoFilter.MAX_CUERPO_BYTES + 1]);
+        var cadena = new MockFilterChain();
+
+        filtro.doFilter(enorme, new MockHttpServletResponse(), cadena);
+
+        // Lo que recibe el controlador es la petición envuelta: leerla entera lanza al pasar del tope
+        var recibida = cadena.getRequest();
+        assertThat(recibida).isInstanceOf(CuerpoLimitadoRequest.class);
+        assertThatThrownBy(() -> recibida.getInputStream().readAllBytes())
+                .isInstanceOf(CuerpoLimitadoRequest.CuerpoDemasiadoGrandeException.class);
+    }
+
+    @Test
+    void unCuerpoSinLongitudPequenoSeLeeEntero() throws Exception {
+        var filtro = new ProteccionDemoFilter("", "", 60, 6, 120);
+        byte[] csv = "sku;nombre\nA1;Tornillos\n".getBytes(StandardCharsets.UTF_8);
+        var cadena = new MockFilterChain();
+
+        filtro.doFilter(sinLongitud("POST", "/api/onboarding/importar", csv), new MockHttpServletResponse(), cadena);
+
+        assertThat(cadena.getRequest().getInputStream().readAllBytes()).isEqualTo(csv);
+    }
+
+    @Test
+    void justoEnElTopeSeLeeYConElLectorDeTextoTambienSeCorta() throws Exception {
+        byte[] justo = new byte[(int) ProteccionDemoFilter.MAX_CUERPO_BYTES];
+        Arrays.fill(justo, (byte) 'a');
+        var exacta = new CuerpoLimitadoRequest(sinLongitud("POST", "/x", justo), ProteccionDemoFilter.MAX_CUERPO_BYTES);
+        assertThat(exacta.getInputStream().readAllBytes()).hasSize(justo.length);
+
+        byte[] unoMas = new byte[justo.length + 1];
+        Arrays.fill(unoMas, (byte) 'a');
+        var grande = new CuerpoLimitadoRequest(sinLongitud("POST", "/x", unoMas), ProteccionDemoFilter.MAX_CUERPO_BYTES);
+        assertThatThrownBy(() -> grande.getReader().lines().count())
+                .hasRootCauseInstanceOf(CuerpoLimitadoRequest.CuerpoDemasiadoGrandeException.class);
+    }
+
+    @Test
+    void siLaExcepcionLlegaHastaElFiltroResponde413() throws Exception {
+        var filtro = new ProteccionDemoFilter("", "", 60, 6, 120);
+        var enorme = sinLongitud("POST", "/api/onboarding/importar", new byte[(int) ProteccionDemoFilter.MAX_CUERPO_BYTES * 2]);
+        var respuesta = new MockHttpServletResponse();
+
+        filtro.doFilter(enorme, respuesta, (peticion, r) -> peticion.getInputStream().readAllBytes());
+
+        assertThat(respuesta.getStatus()).isEqualTo(413);
+        assertThat(respuesta.getContentAsString()).contains("demasiado grande");
+    }
+
+    @Test
+    void springEnvuelveElCuerpoExcesivoYLaApiResponde413EnEspanol() {
+        // Así llega a ApiExceptionHandler cuando un @RequestBody no puede leerse entero
+        var envuelta = new HttpMessageNotReadableException("I/O error while reading input message",
+                new CuerpoLimitadoRequest.CuerpoDemasiadoGrandeException(ProteccionDemoFilter.MAX_CUERPO_BYTES), null);
+
+        var respuesta = new ApiExceptionHandler().jsonIlegible(envuelta);
+
+        assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.PAYLOAD_TOO_LARGE);
+        assertThat(respuesta.getBody().mensaje()).isEqualTo("La petición es demasiado grande.");
+        // Un JSON mal escrito sigue siendo un 400 normal
+        assertThat(new ApiExceptionHandler().jsonIlegible(new HttpMessageNotReadableException("x", null, null))
+                .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 }
