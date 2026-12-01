@@ -1,0 +1,6 @@
+/* Ajustes de accesibilidad (WCAG 2.1 AA): el texto pequeño necesita un contraste de al menos 4,5:1
+   con su fondo. Las etiquetas de estado tenían 3,2–4,4:1; con estos tonos más oscuros pasan de 5:1.
+   Están aparte para que se apliquen encima de cualquier tema de colores. */
+.badge.badge-ok { color: #1d5a37; }
+.badge.badge-bajo { color: #7a4f0e; }
+.badge.badge-agotado { color: #a8321f; }

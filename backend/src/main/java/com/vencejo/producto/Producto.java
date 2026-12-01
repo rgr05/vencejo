@@ -20,6 +20,10 @@ public class Producto {
     private Long id;
 
     private String sku;
+
+    /** EAN/UPC u otro código que lleva la etiqueta del producto. Opcional y único. Ver CodigoBarras. */
+    @Column(name = "codigo_barras")
+    private String codigoBarras;
     private String nombre;
     private String categoria;
     private String unidad;
@@ -62,6 +66,11 @@ public class Producto {
         this.distribuidoraPreferidaId = distribuidoraPreferidaId;
     }
 
+    /** Recibe el código ya normalizado (CodigoBarras.normalizarOpcional), o null para quitarlo. */
+    public void asignarCodigoBarras(String codigoNormalizado) {
+        this.codigoBarras = codigoNormalizado;
+    }
+
     /** Solo debe llamarlo StockService, siempre junto a un Movimiento. */
     public void cambiarStock(int nuevoStock) {
         this.stockActual = nuevoStock;
@@ -79,6 +88,7 @@ public class Producto {
 
     public Long getId() { return id; }
     public String getSku() { return sku; }
+    public String getCodigoBarras() { return codigoBarras; }
     public String getNombre() { return nombre; }
     public String getCategoria() { return categoria; }
     public String getUnidad() { return unidad; }

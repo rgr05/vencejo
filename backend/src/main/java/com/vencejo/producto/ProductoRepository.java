@@ -15,6 +15,11 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
     boolean existsBySku(String sku);
 
+    /** Búsqueda al escanear: usa el índice único de codigo_barras, así es instantánea aunque haya miles. */
+    Optional<Producto> findByCodigoBarras(String codigoBarras);
+
+    boolean existsByCodigoBarras(String codigoBarras);
+
     /**
      * Lee el producto bloqueando su fila hasta que termine la transacción (SELECT ... FOR UPDATE).
      * Así, si dos ventas del mismo producto llegan a la vez, la segunda espera a la primera
