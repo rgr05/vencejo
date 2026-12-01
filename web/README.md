@@ -1,8 +1,14 @@
 # Web de presentación de Vencejo
 
 Página estática (HTML + CSS, sin dependencias ni compilación) con la identidad visual de Vencejo.
-Se publica gratis en **Cloudflare Pages**, que funciona aunque el repositorio sea privado.
-Dirección prevista: https://vencejo.pages.dev (depende del nombre de proyecto que quede libre).
+Se publica gratis en **Cloudflare Workers** (activos estáticos), que funciona aunque el repositorio sea privado.
+Dirección: https://vencejo.vencejo-app.workers.dev
+
+El archivo `wrangler.jsonc` de la raíz le dice a Cloudflare que publique solo la carpeta `web/`.
+En el proyecto de Cloudflare (Settings → Build) debe quedar: *Root directory* `/`, *Build command* vacío
+y *Deploy command* `npx wrangler deploy`.
+
+> Los pasos de abajo son para Cloudflare **Pages**, la alternativa equivalente.
 
 ## Activarla (una sola vez)
 
