@@ -44,7 +44,13 @@ public class Movimiento {
     }
 
     public Movimiento(Producto producto, TipoMovimiento tipo, int cantidad, String motivo) {
+        this(producto, tipo, cantidad, motivo, null);
+    }
+
+    /** pedidoId enlaza el movimiento con el pedido que lo causó (p. ej. la ENTRADA al recibir un pedido). */
+    public Movimiento(Producto producto, TipoMovimiento tipo, int cantidad, String motivo, Long pedidoId) {
         this.producto = producto;
+        this.pedidoId = pedidoId;
         this.tipo = tipo;
         this.cantidad = cantidad;
         this.motivo = motivo;

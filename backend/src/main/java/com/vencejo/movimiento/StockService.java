@@ -1,5 +1,6 @@
 package com.vencejo.movimiento;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,14 +20,28 @@ public class StockService {
 
     private final ProductoRepository productoRepository;
     private final MovimientoRepository movimientoRepository;
+    private final ApplicationEventPublisher eventos;
 
-    public StockService(ProductoRepository productoRepository, MovimientoRepository movimientoRepository) {
+    public StockService(ProductoRepository productoRepository, MovimientoRepository movimientoRepository,
+                        ApplicationEventPublisher eventos) {
         this.productoRepository = productoRepository;
         this.movimientoRepository = movimientoRepository;
+        this.eventos = eventos;
     }
+
+    /**
+     * Se publica cuando un producto que estaba bien pasa a stock bajo.
+     * El agente de reposición lo escucha (paso 3) sin que StockService tenga que conocerlo.
+     */
+    public record ProductoEntroEnStockBajo(Long productoId) {}
 
     @Transactional
     public Movimiento registrar(Long productoId, TipoMovimiento tipo, int cantidad, String motivo) {
+        return registrar(productoId, tipo, cantidad, motivo, null);
+    }
+
+    @Transactional
+    public Movimiento registrar(Long productoId, TipoMovimiento tipo, int cantidad, String motivo, Long pedidoId) {
         Producto producto = productoRepository.findByIdParaActualizar(productoId)
                 .orElseThrow(() -> new NoEncontradoException("No existe el producto " + productoId));
 
@@ -37,8 +52,12 @@ public class StockService {
                     + ": hay " + producto.getStockActual() + " y se intentan restar " + (-variacion));
         }
 
+        boolean estabaBajo = producto.getStockActual() <= producto.getStockMinimo();
         producto.cambiarStock(nuevoStock);
-        return movimientoRepository.save(new Movimiento(producto, tipo, cantidad, motivo));
+        if (!estabaBajo && nuevoStock <= producto.getStockMinimo()) {
+            eventos.publishEvent(new ProductoEntroEnStockBajo(producto.getId()));
+        }
+        return movimientoRepository.save(new Movimiento(producto, tipo, cantidad, motivo, pedidoId));
     }
 
     /** Traduce el tipo de movimiento a cuánto sube (+) o baja (-) el stock. */

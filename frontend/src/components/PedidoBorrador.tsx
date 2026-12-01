@@ -1,0 +1,144 @@
+import { useState } from 'react'
+import { api, euros, formatearFecha, type Pedido } from '../api'
+
+interface Props {
+  pedido: Pedido
+  onCambio: () => void
+  onError: (mensaje: string | null) => void
+}
+
+/**
+ * Un borrador del agente: explicación, líneas editables y los botones Aprobar / Rechazar.
+ * Las cantidades editadas se guardan en el estado local y se envían al backend al aprobar.
+ */
+export default function PedidoBorrador({ pedido, onCambio, onError }: Props) {
+  // lineaId → cantidad editada (solo las que has cambiado)
+  const [cambios, setCambios] = useState<Record<number, number>>({})
+  const [ocupado, setOcupado] = useState(false)
+
+  const cantidadDe = (lineaId: number, original: number) => cambios[lineaId] ?? original
+  const hayCambios = Object.keys(cambios).length > 0
+  const total = pedido.lineas.reduce((suma, l) => suma + cantidadDe(l.id, l.cantidad) * l.precioUnitario, 0)
+  const quedanLineas = pedido.lineas.some((l) => cantidadDe(l.id, l.cantidad) > 0)
+  const bajoMinimo = total < pedido.pedidoMinimo
+
+  function cambiar(lineaId: number, original: number, valor: number) {
+    setCambios((c) => {
+      const nuevos = { ...c }
+      if (valor === original) delete nuevos[lineaId]
+      else nuevos[lineaId] = valor
+      return nuevos
+    })
+  }
+
+  async function ejecutar(accion: () => Promise<unknown>) {
+    setOcupado(true)
+    onError(null)
+    try {
+      await accion()
+      setCambios({})
+      onCambio()
+    } catch (e) {
+      onError((e as Error).message)
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  const aprobar = () => ejecutar(async () => {
+    if (hayCambios) {
+      await api.editarLineas(pedido.id, Object.entries(cambios).map(([lineaId, cantidad]) => ({ lineaId: Number(lineaId), cantidad })))
+    }
+    await api.aprobarPedido(pedido.id)
+  })
+
+  const rechazar = () => ejecutar(() => api.rechazarPedido(pedido.id))
+
+  return (
+    <section className="tarjeta pedido">
+      <div className="pedido-cabecera">
+        <div>
+          <h2>Pedido #{pedido.id} · {pedido.distribuidoraNombre}</h2>
+          <div className="secundario">
+            Preparado por el agente el {formatearFecha(pedido.creadoEn)} · entrega en {pedido.diasEntrega} {pedido.diasEntrega === 1 ? 'día' : 'días'}
+          </div>
+        </div>
+        <span className="badge badge-borrador">Borrador</span>
+      </div>
+
+      {pedido.explicacionAgente && (
+        <blockquote className="explicacion">
+          <p>{pedido.explicacionAgente}</p>
+          <footer>Explicación escrita por: {pedido.redactadoPor ?? 'el agente'}</footer>
+        </blockquote>
+      )}
+
+      <div className="tabla-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th className="num">Stock</th>
+              <th className="num">Cantidad</th>
+              <th className="num col-precio">Precio</th>
+              <th className="num">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pedido.lineas.map((l) => {
+              const cantidad = cantidadDe(l.id, l.cantidad)
+              const quitada = cantidad === 0
+              return (
+                <tr key={l.id} className={quitada ? 'linea-quitada' : undefined}>
+                  <td>
+                    <div>{l.nombre}</div>
+                    <div className="secundario">{l.sku}{l.unidadesPorLote > 1 && ` · se vende en lotes de ${l.unidadesPorLote}`}</div>
+                  </td>
+                  <td className="num">
+                    {l.stockActual}
+                    <div className="secundario">mín. {l.stockMinimo} · obj. {l.stockObjetivo}</div>
+                  </td>
+                  <td className="num">
+                    <input
+                      className="input-cantidad"
+                      type="number"
+                      min={0}
+                      step={l.unidadesPorLote}
+                      value={cantidad}
+                      aria-label={`Cantidad de ${l.nombre}`}
+                      onChange={(e) => cambiar(l.id, l.cantidad, Math.max(0, Number(e.target.value)))}
+                    />
+                    {cambios[l.id] !== undefined && <div className="secundario">el agente propuso {l.cantidad}</div>}
+                  </td>
+                  <td className="num col-precio">{euros.format(l.precioUnitario)}</td>
+                  <td className="num">{euros.format(cantidad * l.precioUnitario)}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colSpan={3} className="num"><strong>Total</strong></td>
+              <td className="col-precio" />
+              <td className="num"><strong>{euros.format(total)}</strong></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      {bajoMinimo && (
+        <p className="nota aviso-minimo">
+          No llega al pedido mínimo de {pedido.distribuidoraNombre} ({euros.format(pedido.pedidoMinimo)}). Puedes aprobarlo
+          igualmente o esperar a que el agente añada más productos.
+        </p>
+      )}
+
+      <div className="acciones pedido-acciones">
+        <button className="boton-secundario" onClick={rechazar} disabled={ocupado}>Rechazar</button>
+        <button onClick={aprobar} disabled={ocupado || !quedanLineas}>
+          {hayCambios ? 'Guardar cambios y aprobar' : 'Aprobar y enviar'}
+        </button>
+      </div>
+    </section>
+  )
+}

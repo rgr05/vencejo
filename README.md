@@ -7,7 +7,7 @@ ferretería ficticia («Ferretería El Tornillo») y tres distribuidoras simulad
 | --- | --- |
 | 1. Definir la demo | Hecho |
 | 2. Gestión de stock con avisos de stock bajo | Hecho |
-| 3. Agente de reposición (Ollama) con aprobación del usuario | Pendiente |
+| 3. Agente de reposición (Ollama) con aprobación del usuario | Hecho |
 | 4. Publicar la demo gratis | Pendiente |
 
 ## Cómo está hecho
@@ -27,6 +27,7 @@ vencejo/
 ## Arrancarlo en tu ordenador
 
 Necesitas: Java 21, Maven, Node 20 o superior y Docker (o un PostgreSQL instalado).
+Opcional: [Ollama](https://ollama.com) para que el agente use IA (ver más abajo).
 
 ```bash
 # 1. Base de datos
@@ -42,7 +43,8 @@ npm install
 npm run dev
 ```
 
-Abre `http://localhost:5173` y pulsa **«Simular un día de ventas»** en el panel para ver cómo saltan los avisos.
+Abre `http://localhost:5173` y pulsa **«Simular un día de ventas»** en el panel para ver cómo saltan los avisos
+y cómo el agente prepara los pedidos. Apruébalos en **Pedidos**: a los 20 segundos «llegan» y el stock sube.
 
 Para empezar de cero con los datos de ejemplo: `docker compose down -v` y vuelve a arrancar.
 
@@ -59,6 +61,12 @@ Para empezar de cero con los datos de ejemplo: `docker compose down -v` y vuelve
 | POST | `/api/movimientos` | Registrar entrada, salida o ajuste |
 | GET | `/api/distribuidoras` | Distribuidoras simuladas |
 | POST | `/api/simulacion/dia-de-ventas` | Genera ventas aleatorias (solo demo) |
+| GET | `/api/pedidos?estado=` | Pedidos, con filtro `BORRADOR`, `ENVIADO`, `RECIBIDO`... |
+| PUT | `/api/pedidos/{id}/lineas` | Cambiar cantidades de un borrador (`0` quita la línea) |
+| POST | `/api/pedidos/{id}/aprobar` | Aprobar y enviar a la distribuidora simulada |
+| POST | `/api/pedidos/{id}/rechazar` | Rechazar un borrador |
+| GET | `/api/agente/estado` | ¿Está Ollama listo? ¿Qué hizo el agente la última vez? |
+| POST | `/api/agente/ejecutar` | Despertar al agente ahora (botón «Revisar stock ahora») |
 
 ## Reglas que conviene conocer
 
@@ -68,9 +76,47 @@ Para empezar de cero con los datos de ejemplo: `docker compose down -v` y vuelve
 - **Un producto está en stock bajo cuando `stock_actual <= stock_minimo`**, y agotado cuando llega a 0.
   Al reponer, el objetivo es llegar a `stock_objetivo`.
 
+## El agente de reposición
+
+Vive en `backend/src/main/java/com/vencejo/agente/`. **Nunca envía nada por su cuenta**: prepara borradores y
+tú los apruebas, editas o rechazas en la pantalla **Pedidos**.
+
+| Paso | Qué hace | Dónde |
+| --- | --- | --- |
+| 1. Despertar | Tras una venta que deja un producto en stock bajo (unos segundos después, una sola vez aunque haya muchas ventas), al arrancar, cada día a las 8:00 y con el botón «Revisar stock ahora» | `DisparadoresAgente` |
+| 2. Detectar | Lee `v_stock_bajo` y salta lo que ya está en un pedido abierto o lo que rechazaste en las últimas 24 h | `AgenteReposicion` |
+| 3. Calcular | Lo que falta hasta `stock_objetivo`, redondeado hacia arriba al lote (faltan 8 y vende cajas de 12 → pide 12). Sin IA | `PlanificadorReposicion` |
+| 4. Elegir distribuidora | La preferida si la vende; si no, la más barata. **Si hay dudas, pregunta al LLM** | `PlanificadorReposicion`, `AsistenteIA` |
+| 5. Redactar | Un borrador por distribuidora con una explicación escrita por el LLM (o por las reglas si no hay LLM) | `AsistenteIA`, `Redaccion` |
+| 6. Aprobar | Tú decides; puedes cambiar cantidades (respetando el lote) | `PedidoService` |
+| 7. Envío y recepción | La distribuidora es falsa: da un número de pedido y a los 20 s lo «entrega»; se crean ENTRADAS y el aviso desaparece | `DistribuidoraSimulada`, `PedidoService` |
+
+**No nos fiamos a ciegas del LLM.** Las cantidades y los precios los pone siempre Java. Si el modelo elige una
+distribuidora que no existe, no devuelve JSON válido o su explicación no menciona las cantidades reales, se descarta
+y se usan las reglas. Si Ollama no está arrancado, el agente funciona igual en modo «solo reglas».
+
+Para la demo, la migración `V3` quita la distribuidora preferida a la silicona y a las pilas, que venden dos
+distribuidoras: así se ve al agente elegir.
+
+### Activar la IA con Ollama (gratis y en tu ordenador)
+
+1. Instala Ollama desde [ollama.com/download](https://ollama.com/download).
+2. Descarga el modelo (unos 2 GB): `ollama pull qwen2.5:3b`
+3. Arranca el backend. En **Pedidos** verás «Agente con IA local: Ollama · qwen2.5:3b».
+
+En un ordenador sin tarjeta gráfica, cada respuesta puede tardar de 5 a 30 segundos. Si tu ordenador va justo,
+prueba `llama3.2:1b` (más pequeño). Se configura con variables de entorno:
+
+| Variable | Por defecto | Para qué |
+| --- | --- | --- |
+| `AGENTE_MODO` | `ollama` | `reglas` para no usar IA nunca |
+| `OLLAMA_URL` | `http://localhost:11434` | Dónde escucha Ollama |
+| `OLLAMA_MODELO` | `qwen2.5:3b` | Modelo a usar |
+| `SEGUNDOS_ENTREGA` | `20` | Cuánto tarda la distribuidora simulada en «entregar» |
+
 ## Pruebas
 
 ```bash
-cd backend && mvn test     # pruebas de las reglas de stock
+cd backend && mvn test     # reglas de stock, pedidos y agente (sin base de datos ni Ollama)
 cd frontend && npm run lint && npm run build
 ```
