@@ -183,7 +183,7 @@ class ProteccionDemoFilterTest {
 
     @Test
     void unCuerpoSinLongitudSeCortaAlPasarDelTope() throws Exception {
-        var filtro = new ProteccionDemoFilter("", "", 60, 6, 120);
+        var filtro = new ProteccionDemoFilter("", "", 60, 6, 120, true);
         var enorme = sinLongitud("POST", "/api/onboarding/importar", new byte[(int) ProteccionDemoFilter.MAX_CUERPO_BYTES + 1]);
         var cadena = new MockFilterChain();
 
@@ -198,7 +198,7 @@ class ProteccionDemoFilterTest {
 
     @Test
     void unCuerpoSinLongitudPequenoSeLeeEntero() throws Exception {
-        var filtro = new ProteccionDemoFilter("", "", 60, 6, 120);
+        var filtro = new ProteccionDemoFilter("", "", 60, 6, 120, true);
         byte[] csv = "sku;nombre\nA1;Tornillos\n".getBytes(StandardCharsets.UTF_8);
         var cadena = new MockFilterChain();
 
@@ -223,7 +223,7 @@ class ProteccionDemoFilterTest {
 
     @Test
     void siLaExcepcionLlegaHastaElFiltroResponde413() throws Exception {
-        var filtro = new ProteccionDemoFilter("", "", 60, 6, 120);
+        var filtro = new ProteccionDemoFilter("", "", 60, 6, 120, true);
         var enorme = sinLongitud("POST", "/api/onboarding/importar", new byte[(int) ProteccionDemoFilter.MAX_CUERPO_BYTES * 2]);
         var respuesta = new MockHttpServletResponse();
 
