@@ -16,9 +16,16 @@ import com.vencejo.prevision.PrevisionService;
 @RequestMapping("/api")
 public class PanelController {
 
-    /** sugerenciasTemporada: productos cuyo mínimo u objetivo conviene cambiar según la previsión. */
-    public record Panel(int totalProductos, int enStockBajo, int agotados, int pedidosPendientes,
-                        int sugerenciasTemporada, List<AvisoStock> avisos, List<MovimientoResponse> ultimosMovimientos) {}
+    /** Días de actividad que manda el panel (el gráfico enseña la última semana o las 4 últimas). */
+    static final int DIAS_ACTIVIDAD = 28;
+
+    /**
+     * sugerenciasTemporada: productos cuyo mínimo u objetivo conviene cambiar según la previsión.
+     * actividad: salidas y entradas por día de los últimos {@link #DIAS_ACTIVIDAD} días, el más antiguo primero.
+     */
+    public record Panel(int totalProductos, int enStockBajo, int agotados, int pedidosPendientes, int pedidosEnCamino,
+                        int sugerenciasTemporada, List<AvisoStock> avisos, List<MovimientoResponse> ultimosMovimientos,
+                        List<ActividadDia> actividad) {}
 
     private final MovimientoRepository movimientoRepository;
     private final AvisoRepository avisoRepository;
@@ -40,8 +47,9 @@ public class PanelController {
                 .map(MovimientoResponse::de)
                 .toList();
         return new Panel(recuento.total(), recuento.bajos(), recuento.agotados(),
-                avisoRepository.pedidosPendientesDeAprobar(), previsionService.sugerenciasPendientes(),
-                avisoRepository.stockBajo(), ultimos);
+                avisoRepository.pedidosPendientesDeAprobar(), avisoRepository.pedidosEnCamino(),
+                previsionService.sugerenciasPendientes(), avisoRepository.stockBajo(), ultimos,
+                avisoRepository.actividad(DIAS_ACTIVIDAD));
     }
 
     /** Los avisos de stock bajo (lo que leerá el agente en el paso 3). */

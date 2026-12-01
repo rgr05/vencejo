@@ -150,19 +150,43 @@ export function estadoDeEjemplo(ahora = new Date()): EstadoDemo {
     if (f > ahora) f.setTime(ahora.getTime() - (h - 8) * 25 * 60_000)
     return f.toISOString()
   }
+  // [sku, cantidad, hace cuántos días, hora]. Los 3 últimos días, fijos; antes, 4 semanas de ventas
+  // generadas (siempre igual gracias a la semilla) para que el gráfico del panel tenga algo que contar.
   const ventas: [string, number, number, number][] = [
     ['LEC-1L', 6, 2, 10], ['CER-6', 4, 2, 13], ['PAN-INT', 3, 1, 11], ['HUE-12', 2, 1, 12],
     ['ACE-1L', 2, 1, 18], ['CAF-250', 3, 0, 10], ['TUR-250', 2, 0, 12], ['YOG-NAT', 2, 0, 13],
   ]
-  // El inventario inicial cuadra con el stock de hoy: lo que había menos lo vendido estos días
-  for (const p of e.productos) {
-    const vendido = ventas.filter(([sku]) => sku === p.sku).reduce((t, [, c]) => t + c, 0)
-    if (p.stockActual + vendido > 0) {
-      e.movimientos.push({ id: e.siguienteId.movimiento++, productoId: p.id, tipo: 'ENTRADA', cantidad: p.stockActual + vendido, motivo: 'Inventario inicial', creadoEn: haceDias(7, 9) })
+  const habituales = ['LEC-1L', 'PAN-INT', 'HUE-12', 'YOG-NAT', 'CER-6', 'AGU-6', 'ARR-1K', 'CAF-250', 'TUR-250', 'POL-500']
+  for (let dia = 27; dia >= 3; dia--) {
+    const sabado = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() - dia).getDay() === 6
+    const cuantos = (sabado ? 5 : 3) + Math.floor(azar() * 2)
+    for (let i = 0; i < cuantos; i++) {
+      const sku = habituales[Math.floor(azar() * habituales.length)]
+      ventas.push([sku, 1 + Math.floor(azar() * (sabado ? 5 : 3)), dia, 9 + Math.floor(azar() * 10)])
     }
   }
-  for (const [sku, cantidad, dia, hora] of ventas) {
-    e.movimientos.push({ id: e.siguienteId.movimiento++, productoId: porSku.get(sku)!.id, tipo: 'SALIDA', cantidad, motivo: 'Venta', creadoEn: haceDias(dia, hora) })
+  // Reposiciones semanales: llega lo que se vendió la semana anterior
+  const entradas: [string, number, number][] = []
+  for (const dia of [20, 13, 6]) {
+    const vendidoSemana = new Map<string, number>()
+    for (const [sku, c, d] of ventas) if (d > dia && d <= dia + 7) vendidoSemana.set(sku, (vendidoSemana.get(sku) ?? 0) + c)
+    for (const [sku, c] of vendidoSemana) entradas.push([sku, c, dia])
+  }
+  // El inventario inicial cuadra con el stock de hoy: lo que había, menos lo vendido, más lo recibido
+  for (const p of e.productos) {
+    const vendido = ventas.filter(([sku]) => sku === p.sku).reduce((t, [, c]) => t + c, 0)
+    const recibido = entradas.filter(([sku]) => sku === p.sku).reduce((t, [, c]) => t + c, 0)
+    const inicial = p.stockActual + vendido - recibido
+    if (inicial > 0) {
+      e.movimientos.push({ id: e.siguienteId.movimiento++, productoId: p.id, tipo: 'ENTRADA', cantidad: inicial, motivo: 'Inventario inicial', creadoEn: haceDias(30, 9) })
+    }
+  }
+  const todos: { sku: string; tipo: 'ENTRADA' | 'SALIDA'; cantidad: number; motivo: string; creadoEn: string }[] = [
+    ...entradas.map(([sku, cantidad, dia]) => ({ sku, tipo: 'ENTRADA' as const, cantidad, motivo: 'Pedido recibido', creadoEn: haceDias(dia, 8) })),
+    ...ventas.map(([sku, cantidad, dia, hora]) => ({ sku, tipo: 'SALIDA' as const, cantidad, motivo: 'Venta', creadoEn: haceDias(dia, hora) })),
+  ].sort((a, b) => a.creadoEn.localeCompare(b.creadoEn))
+  for (const m of todos) {
+    e.movimientos.push({ id: e.siguienteId.movimiento++, productoId: porSku.get(m.sku)!.id, tipo: m.tipo, cantidad: m.cantidad, motivo: m.motivo, creadoEn: m.creadoEn })
   }
   return e
 }
