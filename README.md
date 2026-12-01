@@ -9,6 +9,7 @@ ferretería ficticia («Ferretería El Tornillo») y tres distribuidoras simulad
 | 2. Gestión de stock con avisos de stock bajo | Hecho |
 | 3. Agente de reposición (Ollama) con aprobación del usuario | Hecho |
 | 4. Publicar la demo gratis (Neon + Render) | Configurado, ver [DESPLIEGUE.md](DESPLIEGUE.md) |
+| Onboarding: asistente de bienvenida para clientes nuevos | Hecho, ver [docs/onboarding.md](docs/onboarding.md) |
 
 ## Cómo está hecho
 
@@ -50,6 +51,10 @@ y cómo el agente prepara los pedidos. Apruébalos en **Pedidos**: a los 20 segu
 
 Para empezar de cero con los datos de ejemplo: `docker compose down -v` y vuelve a arrancar.
 
+Para probarlo como un cliente nuevo, pulsa **«Configurar mi tienda»** en la franja de arriba: el asistente de
+bienvenida (`/bienvenida`) te guía para cargar tus productos desde Excel o una foto del albarán, fijar mínimos, añadir distribuidoras y
+aprobar tu primer pedido. Detalles en [docs/onboarding.md](docs/onboarding.md).
+
 ## La API
 
 | Método | Ruta | Para qué |
@@ -72,6 +77,9 @@ Para empezar de cero con los datos de ejemplo: `docker compose down -v` y vuelve
 | POST | `/api/pedidos/{id}/rechazar` | Rechazar un borrador |
 | GET | `/api/agente/estado` | ¿Está Ollama listo? ¿Qué hizo el agente la última vez? |
 | POST | `/api/agente/ejecutar` | Despertar al agente ahora (botón «Revisar stock ahora») |
+| GET/PUT | `/api/tienda` | Datos de la tienda y progreso del onboarding |
+| POST | `/api/onboarding/...` | Asistente de bienvenida: empezar, importar CSV, umbrales, catálogo, completar ([detalles](docs/onboarding.md)) |
+| POST | `/api/distribuidoras` | Alta de distribuidora |
 | GET | `/api/prevision` | Previsión de cada producto y sugerencia de mínimo/objetivo según la temporada |
 | POST | `/api/prevision/aplicar` | Aceptar sugerencias: `{"productoIds":[1,2]}` (los números se recalculan en el servidor) |
 
@@ -135,6 +143,7 @@ prueba `llama3.2:1b` (más pequeño). Se configura con variables de entorno:
 | `OLLAMA_URL` | `http://localhost:11434` | Dónde escucha Ollama |
 | `OLLAMA_MODELO` | `qwen2.5:3b` | Modelo a usar |
 | `SEGUNDOS_ENTREGA` | `20` | Cuánto tarda la distribuidora simulada en «entregar» |
+| `PERMITIR_REINICIO` | `true` | Si el asistente de bienvenida puede vaciar los datos para empezar de cero |
 
 ## Predicción de demanda por temporada
 
@@ -189,5 +198,5 @@ Y abre `http://localhost:8080`.
 
 ```bash
 cd backend && mvn test     # reglas de stock, pedidos y agente (sin base de datos ni Ollama)
-cd frontend && npm run lint && npm run build
+cd frontend && npm test && npm run lint && npm run build   # npm test: lector de albaranes
 ```

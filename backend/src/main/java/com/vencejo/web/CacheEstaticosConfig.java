@@ -24,6 +24,10 @@ public class CacheEstaticosConfig implements WebMvcConfigurer {
         registry.addResourceHandler("/assets/**")
                 .addResourceLocations("classpath:/static/assets/")
                 .setCacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable());
+        // Lector de albaranes (OCR): ~6 MB que no cambian salvo al subir de versión (la carpeta lleva la versión)
+        registry.addResourceHandler("/ocr/**")
+                .addResourceLocations("classpath:/static/ocr/")
+                .setCacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePublic());
         registry.addResourceHandler("/index.html")
                 .addResourceLocations("classpath:/static/")
                 .setCacheControl(CacheControl.noCache());

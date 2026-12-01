@@ -54,7 +54,9 @@ public class ProteccionDemoFilter extends OncePerRequestFilter {
     static final Pattern RUTAS_SIN_CONTRASENA = Pattern.compile(
             "/portal|/api/portal(/[A-Za-z0-9_-]+)*|/assets/[A-Za-z0-9][A-Za-z0-9._-]*|/favicon\\.(svg|ico)");
     private static final Pattern API_PORTAL = Pattern.compile("/api/portal(/.*)?");
-    private static final Set<String> RUTAS_CARAS = Set.of("/api/agente/ejecutar", "/api/simulacion/dia-de-ventas");
+    /** Las más costosas. «Empezar» (asistente de bienvenida) vacía o recarga todas las tablas. */
+    private static final Set<String> RUTAS_CARAS = Set.of("/api/agente/ejecutar", "/api/simulacion/dia-de-ventas",
+            "/api/onboarding/empezar");
 
     private final byte[] credencialEsperada; // null = sin contraseña
     private final LimitadorPeticiones escrituras;

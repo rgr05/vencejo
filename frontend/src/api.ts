@@ -192,6 +192,62 @@ export class ErrorApi extends Error {
   }
 }
 
+// --- Onboarding (asistente de bienvenida) ---
+
+export interface Tienda {
+  datos: DatosTienda & { esDemo: boolean; onboardingCompletado: boolean }
+  progreso: {
+    productos: number
+    conMinimo: number
+    distribuidoras: number
+    conDistribuidora: number
+    enStockBajo: number
+    pedidos: number
+  }
+  permitirReinicio: boolean
+}
+
+export interface DatosTienda {
+  nombre: string
+  tipoNegocio: string | null
+  ciudad: string | null
+  responsable: string | null
+  email: string | null
+}
+
+export interface FilaImportada {
+  linea: number
+  sku: string
+  nombre: string | null
+  categoria: string | null
+  unidad: string
+  stock: number
+  minimo: number | null
+  objetivo: number | null
+  distribuidora: string | null
+  precio: number | null
+  lote: number
+  errores: string[]
+}
+
+export interface ResultadoImportacion {
+  filas: FilaImportada[]
+  columnasReconocidas: string[]
+  columnasIgnoradas: string[]
+  validas: number
+  conErrores: number
+  creados: number
+  distribuidorasNuevas: string[]
+}
+
+export interface NuevaDistribuidora {
+  nombre: string
+  email: string
+  telefono: string
+  pedidoMinimo: number
+  diasEntrega: number
+}
+
 async function pedir<T>(url: string, opciones?: RequestInit): Promise<T> {
   const respuesta = await fetch(url, {
     headers: { 'Content-Type': 'application/json' },
@@ -275,6 +331,37 @@ export const api = {
 
   ejecutarAgente: () =>
     pedir<{ resumen: string; resultado: ResultadoAgente }>('/api/agente/ejecutar', { method: 'POST' }),
+
+  avisos: () => pedir<Aviso[]>('/api/avisos'),
+
+  // --- Onboarding ---
+  tienda: () => pedir<Tienda>('/api/tienda'),
+
+  guardarTienda: (datos: DatosTienda) =>
+    pedir<Tienda>('/api/tienda', { method: 'PUT', body: JSON.stringify(datos) }),
+
+  empezar: (ejemplo: boolean, datos?: DatosTienda) =>
+    pedir<Tienda>('/api/onboarding/empezar', { method: 'POST', body: JSON.stringify({ ejemplo, datos }) }),
+
+  /** El CSV va tal cual, como texto. Sin confirmar solo devuelve la vista previa. */
+  importarProductos: (csv: string, confirmar: boolean) =>
+    pedir<ResultadoImportacion>(`/api/onboarding/importar?confirmar=${confirmar}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      body: csv,
+    }),
+
+  guardarUmbrales: (umbrales: { productoId: number; stockMinimo: number; stockObjetivo: number }[]) =>
+    pedir<{ actualizados: number }>('/api/onboarding/umbrales', { method: 'PUT', body: JSON.stringify({ umbrales }) }),
+
+  crearDistribuidora: (datos: NuevaDistribuidora) =>
+    pedir<{ id: number }>('/api/distribuidoras', { method: 'POST', body: JSON.stringify(datos) }),
+
+  asignarCatalogo: (
+    asignaciones: { productoId: number; distribuidoraId: number; precioUnitario: number; unidadesPorLote: number }[],
+  ) => pedir<{ guardados: number }>('/api/onboarding/catalogo', { method: 'PUT', body: JSON.stringify({ asignaciones }) }),
+
+  completarOnboarding: () => pedir<Tienda>('/api/onboarding/completar', { method: 'POST' }),
 }
 
 export const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
