@@ -8,7 +8,7 @@ presentación (`web/index.html`) y, con cuidado, para pantallas sueltas de la ap
 
 - La identidad visual aprobada manda sobre `house-style.md`: azul noche, terracota y crema;
   Bricolage Grotesque para titulares e Inter para texto; logo del vencejo con el sol del atardecer;
-  lema «Tu tienda no para. Tu stock, tampoco.».
+  lema «Lo que necesitas, siempre a mano.».
 - La regla de «un solo color de acento» encaja: el terracota es el acento. El azul noche es el
   fondo oscuro y el crema el fondo claro (nunca `#000` ni `#fff` puros).
 - Los textos, en español, cortos y sin jerga, para el dueño de una tienda pequeña o un particular.
