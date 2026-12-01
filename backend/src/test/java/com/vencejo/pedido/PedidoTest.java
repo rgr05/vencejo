@@ -155,7 +155,38 @@ class PedidoTest {
         // Ni se envía sin confirmar, ni lo "envía" la distribuidora simulada
         assertThatThrownBy(() -> pedido.marcarEnviadoPorDistribuidora()).isInstanceOf(ReglaNegocioException.class);
         assertThatThrownBy(() -> pedido.marcarEnviado("SIM-1")).isInstanceOf(ReglaNegocioException.class);
-        // Y la tienda ya no puede rechazarlo: está en manos de la distribuidora
+    }
+
+    @Test
+    void laTiendaPuedeCancelarUnPedidoDelPortalQueNoSeHaEnviado() {
+        pedido.anadirLinea(tornillos, 12, new BigDecimal("4.20"));
+        pedido.aprobar();
+        pedido.esperarConfirmacionEnPortal();
+        // La distribuidora no responde: la tienda lo cancela y deja de estar abierto
+        pedido.rechazar();
+        assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.RECHAZADO);
+        assertThat(pedido.getRechazadoPor()).isEqualTo(QuienRechaza.TIENDA);
+        // Y la distribuidora ya no puede confirmarlo después
+        assertThatThrownBy(() -> pedido.confirmarPorDistribuidora("X", null)).isInstanceOf(ReglaNegocioException.class);
+    }
+
+    @Test
+    void tambienSeCancelaSiYaEstabaConfirmadoPeroNoEnviado() {
+        pedido.anadirLinea(tornillos, 12, new BigDecimal("4.20"));
+        pedido.aprobar();
+        pedido.esperarConfirmacionEnPortal();
+        pedido.confirmarPorDistribuidora("REF-1", null);
+        pedido.rechazar();
+        assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.RECHAZADO);
+    }
+
+    @Test
+    void unPedidoEnviadoONoDelPortalNoSeCancela() {
+        pedido.anadirLinea(tornillos, 12, new BigDecimal("4.20"));
+        pedido.aprobar();
+        // De la distribuidora simulada: aprobado y fuera del portal, no se cancela
+        assertThatThrownBy(() -> pedido.rechazar()).isInstanceOf(ReglaNegocioException.class);
+        pedido.marcarEnviado("SIM-1");
         assertThatThrownBy(() -> pedido.rechazar()).isInstanceOf(ReglaNegocioException.class);
     }
 
@@ -165,5 +196,16 @@ class PedidoTest {
         pedido.aprobar();
 
         assertThatThrownBy(() -> pedido.confirmarPorDistribuidora("X", null)).isInstanceOf(ReglaNegocioException.class);
+    }
+
+    @Test
+    void unTotalQueNoCabeEnLaBaseDeDatosSeAvisaConClaridad() {
+        // 1.000.000 × 150 € = 150 millones: no cabe en NUMERIC(10,2)
+        assertThatThrownBy(() -> pedido.anadirLinea(tornillos, 1_000_000, new BigDecimal("150")))
+                .isInstanceOf(ReglaNegocioException.class)
+                .hasMessageContaining("99.999.999,99");
+        // Justo en el máximo sí cabe
+        pedido.anadirLinea(tornillos, 1, new BigDecimal("99999999.99"));
+        assertThat(pedido.getTotal()).isEqualByComparingTo("99999999.99");
     }
 }
